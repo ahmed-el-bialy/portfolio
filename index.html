@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+    <title>Ahmed El-Bialy | Flutter Mobile Developer — Open to Work</title>
+
+    <!-- Browser Tab Favicon & App Icons (Zoomed Original Leaf Emblem) -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=6" />
+    <link rel="shortcut icon" href="/favicon.ico?v=6" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico?v=6" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=6" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png?v=6" />
+    <link rel="apple-touch-icon" href="/favicon-192.png?v=6" />
+    <link rel="preload" as="image" href="/brand-logo-mark.png?v=6" crossorigin="anonymous" />
+
+    <!-- SEO & Canonical -->
+    <link rel="canonical" href="https://ahmed-el-bialy.vercel.app/" />
+    <meta
+      name="description"
+      content="Ahmed El-Bialy — Flutter Mobile Developer in Egypt, open to work. Building Clean Architecture Android & iOS apps with BLoC/Cubit, Hive, and Revio live on Google Play."
+    />
+    <meta
+      name="keywords"
+      content="Ahmed El-Bialy, Flutter Mobile Developer, Flutter Developer Egypt, Open to Work, Dart, Clean Architecture, BLoC, Cubit, Hive, Revio Google Play, Kafrelsheikh AI"
+    />
+    <meta name="author" content="Ahmed El-Bialy" />
+    <meta name="theme-color" content="#08090d" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
+
+    <!-- Instant Pre-Hydration Theme & RTL Script (Prevents Flash) -->
+    <script>
+      (function() {
+        try {
+          var savedTheme = localStorage.getItem('ahmed_portfolio_theme');
+          var isDark = savedTheme ? savedTheme === 'dark' : true;
+          if (!isDark) {
+            document.documentElement.classList.remove('dark');
+            document.documentElement.classList.add('light');
+            document.documentElement.setAttribute('data-theme', 'light');
+          } else {
+            document.documentElement.classList.add('dark');
+            document.documentElement.classList.remove('light');
+            document.documentElement.setAttribute('data-theme', 'dark');
+          }
+
+          var savedLang = localStorage.getItem('ahmed_portfolio_lang_v3') || 'en';
+          document.documentElement.lang = savedLang;
+          document.documentElement.dir = savedLang === 'ar' ? 'rtl' : 'ltr';
+          if (savedLang === 'ar') {
+            document.documentElement.classList.add('rtl-mode');
+            document.documentElement.classList.remove('ltr-mode');
+          } else {
+            document.documentElement.classList.add('ltr-mode');
+            document.documentElement.classList.remove('rtl-mode');
+          }
+        } catch (e) {}
+      })();
+    </script>
+
+    <!-- OpenGraph & Twitter Social Cards (LinkedIn & WhatsApp Link Previews) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="ar_EG" />
+    <meta property="og:url" content="https://ahmed-el-bialy.vercel.app/" />
+    <meta property="og:title" content="Ahmed El-Bialy | Flutter Mobile Developer — Open to Work" />
+    <meta
+      property="og:description"
+      content="Flutter Mobile Developer from Egypt — Open to Work. Creator of Revio live on Google Play. Building fast Android & iOS apps with Clean Architecture."
+    />
+    <meta property="og:image" content="https://ahmed-el-bialy.vercel.app/og-image.jpg?v=14" />
+    <meta property="og:image:secure_url" content="https://ahmed-el-bialy.vercel.app/og-image.jpg?v=14" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Ahmed El-Bialy — Flutter Mobile Developer, Open to Work, Creator of Revio on Google Play" />
+    <meta property="og:site_name" content="Ahmed El-Bialy | Flutter Mobile Developer" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Ahmed El-Bialy | Flutter Mobile Developer — Open to Work" />
+    <meta
+      name="twitter:description"
+      content="Flutter Mobile Developer from Egypt — Open to Work. Creator of Revio on Google Play. Clean Architecture Android & iOS apps."
+    />
+    <meta name="twitter:image" content="https://ahmed-el-bialy.vercel.app/og-image.jpg?v=14" />
+    <meta name="twitter:image:alt" content="Ahmed El-Bialy — Flutter Mobile Developer, Open to Work, Creator of Revio on Google Play" />
+
+    <!-- Runtime Preview Origin for Non-Canonical Social Tags -->
+    <script>
+      (function() {
+        try {
+          if (typeof window !== 'undefined' && window.location && window.location.origin) {
+            var origin = window.location.origin;
+            if (!origin.includes('localhost') && !origin.includes('127.0.0.1') && !origin.includes('ahmed-el-bialy.vercel.app')) {
+              var posterUrl = origin + '/og-image.jpg?v=14';
+              var ogImg = document.querySelector('meta[property="og:image"]');
+              var ogSecImg = document.querySelector('meta[property="og:image:secure_url"]');
+              var twImg = document.querySelector('meta[name="twitter:image"]');
+              var ogUrl = document.querySelector('meta[property="og:url"]');
+              if (ogImg) ogImg.setAttribute('content', posterUrl);
+              if (ogSecImg) ogSecImg.setAttribute('content', posterUrl);
+              if (twImg) twImg.setAttribute('content', posterUrl);
+              if (ogUrl) ogUrl.setAttribute('content', origin + '/');
+            }
+          }
+        } catch (e) {}
+      })();
+    </script>
+
+    <!-- Media & Video Preconnects for Faster Demo & HD Poster Loading -->
+    <link rel="preconnect" href="https://www.youtube-nocookie.com" />
+    <link rel="preconnect" href="https://i.ytimg.com" />
+
+    <!-- Google Fonts: Outfit (EN Display), Plus Jakarta Sans (EN Body), Cairo (Arabic RTL), JetBrains Mono (Code) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Schema.org Structured Data Graph: Person + SoftwareApplication (Revio) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Person",
+            "@id": "https://ahmed-el-bialy.vercel.app/#person",
+            "name": "Ahmed El-Bialy",
+            "alternateName": ["Ahmed Elbialy", "أحمد البيلي"],
+            "jobTitle": "Flutter Mobile Developer",
+            "description": "Flutter Mobile Developer and Artificial Intelligence undergraduate in Egypt building Clean Architecture Android and iOS applications, creator of Revio on Google Play.",
+            "url": "https://ahmed-el-bialy.vercel.app/",
+            "email": "mailto:ah.elbialy.dev@gmail.com",
+            "telephone": "+201022121573",
+            "nationality": {
+              "@type": "Country",
+              "name": "Egypt"
+            },
+            "alumniOf": {
+              "@type": "EducationalOrganization",
+              "name": "Faculty of Artificial Intelligence, Kafrelsheikh University"
+            },
+            "sameAs": [
+              "https://github.com/ahmed-el-bialy",
+              "https://www.linkedin.com/in/ahmedel-bialy/",
+              "https://www.youtube.com/@4thWallHQ",
+              "https://www.tiktok.com/@4thwallhq?is_from_webapp=1&sender_device=pc",
+              "https://www.instagram.com/4thwallhq/",
+              "https://play.google.com/store/apps/details?id=com.ahmed.revio&hl=en_US"
+            ],
+            "knowsLanguage": ["en", "ar"],
+            "knowsAbout": [
+              "Flutter",
+              "Dart",
+              "Clean Architecture",
+              "BLoC",
+              "Cubit",
+              "Hive",
+              "Dio",
+              "Retrofit",
+              "Firebase Firestore",
+              "Artificial Intelligence"
+            ]
+          },
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://play.google.com/store/apps/details?id=com.ahmed.revio",
+            "name": "Revio",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Android",
+            "description": "Offline-first Flutter flashcard and active-recall quiz application featuring 3D flip animations, smart typo-tolerant quiz modes, Clean Architecture, Cubit, and Hive local storage.",
+            "url": "https://play.google.com/store/apps/details?id=com.ahmed.revio&hl=en_US",
+            "downloadUrl": "https://play.google.com/store/apps/details?id=com.ahmed.revio&hl=en_US",
+            "author": {
+              "@id": "https://ahmed-el-bialy.vercel.app/#person"
+            },
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body class="bg-[#f8fafc] dark:bg-[#08090d] text-[#0f172a] dark:text-[#f1f5f9] antialiased selection:bg-[#0284ff] selection:text-white">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

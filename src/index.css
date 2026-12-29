@@ -1,0 +1,861 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* =========================================================
+   SEMANTIC DESIGN SYSTEM TOKENS — DARK OBSIDIAN & LIGHT STUDIO
+   ========================================================= */
+:root {
+  --surface-canvas: #08090d;
+  --surface-secondary: #0f1117;
+  --surface-elevated: #161b27;
+  --surface-glass: rgba(15, 17, 23, 0.78);
+
+  --accent-primary: #0284ff;
+  --accent-secondary: #00c7ff;
+  --accent-glow: rgba(2, 132, 255, 0.25);
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #94a3b8;
+
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-hover: rgba(2, 132, 255, 0.28);
+  --nav-bg: rgba(8, 9, 13, 0.88);
+
+  color-scheme: dark;
+}
+
+html.light,
+[data-theme="light"] {
+  --surface-canvas: #f8fafc;
+  --surface-secondary: #ffffff;
+  --surface-elevated: #f1f5f9;
+  --surface-glass: rgba(255, 255, 255, 0.88);
+
+  --accent-primary: #0284ff;
+  --accent-secondary: #0056cc;
+  --accent-glow: rgba(2, 132, 255, 0.14);
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --border-subtle: rgba(15, 23, 42, 0.09);
+  --border-hover: rgba(2, 132, 255, 0.45);
+  --nav-bg: rgba(248, 250, 252, 0.92);
+
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background-color: var(--surface-canvas);
+  color: var(--text-primary);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  line-height: 1.72;
+  letter-spacing: 0.004em;
+  word-spacing: 0.045em;
+  overflow-x: hidden;
+  background-image:
+    radial-gradient(ellipse 75% 48% at 50% -12%, rgba(2, 132, 255, 0.11), transparent 72%),
+    radial-gradient(ellipse 55% 40% at 88% 18%, rgba(0, 199, 255, 0.065), transparent 68%);
+}
+
+html.light body {
+  background-image:
+    radial-gradient(ellipse 75% 48% at 50% -12%, rgba(2, 132, 255, 0.06), transparent 72%),
+    radial-gradient(ellipse 55% 40% at 88% 18%, rgba(0, 86, 204, 0.035), transparent 68%);
+}
+
+/* Accessibility: Visible Custom Focus Rings & Skip Link */
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+.skip-to-main {
+  position: fixed;
+  top: -120px;
+  inset-inline-start: 16px;
+  z-index: 100;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background-color: var(--accent-primary);
+  color: #ffffff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  box-shadow: 0 10px 25px rgba(2, 132, 255, 0.35);
+  transition: top 160ms ease-out;
+}
+
+.skip-to-main:focus {
+  top: 14px;
+}
+
+/* =========================================================
+   CIRCULAR REVEAL VIEW TRANSITIONS
+   ========================================================= */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+::view-transition-group(theme-toggle) {
+  z-index: 10000;
+  animation: none;
+}
+
+::view-transition-old(theme-toggle),
+::view-transition-new(theme-toggle) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+.theme-toggle-vt {
+  view-transition-name: theme-toggle;
+}
+
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* =========================================================
+   BILINGUAL TYPOGRAPHY (OUTFIT / PLUS JAKARTA SANS / CAIRO / JETBRAINS MONO)
+   ========================================================= */
+html[dir="rtl"] body,
+html.rtl-mode body {
+  font-family: 'Cairo', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  letter-spacing: 0;
+  word-spacing: 0;
+  line-height: 1.85;
+}
+
+html[dir="rtl"] h1,
+html[dir="rtl"] h2,
+html[dir="rtl"] h3,
+html[dir="rtl"] h4,
+html[dir="rtl"] h5,
+html[dir="rtl"] h6 {
+  font-family: 'Cairo', system-ui, sans-serif;
+  letter-spacing: 0;
+  word-spacing: 0;
+  line-height: 1.38;
+}
+
+html[dir="rtl"] .font-mono,
+html[dir="rtl"] code,
+html[dir="rtl"] pre {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.font-mono,
+.font-code,
+code,
+pre {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Typographic scale discipline — crisp breathing room on cards/controls, tight only on large hero titles */
+h1, h2 {
+  font-family: 'Outfit', system-ui, sans-serif;
+  letter-spacing: -0.015em;
+  line-height: 1.18;
+}
+
+h1 {
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+h3, h4, h5, h6 {
+  font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+  letter-spacing: 0;
+  word-spacing: 0.015em;
+  line-height: 1.28;
+}
+
+/* Geometric Eyebrow Font for Hero "Meet" Lead-In */
+.font-meet-accent {
+  font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-style: normal;
+  letter-spacing: 0;
+  word-spacing: 0.02em;
+}
+
+.font-display {
+  font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+  letter-spacing: 0;
+  word-spacing: 0.02em;
+}
+
+html[dir="rtl"] .font-meet-accent,
+html.rtl-mode .font-meet-accent,
+html[dir="rtl"] .font-display,
+html.rtl-mode .font-display {
+  font-family: 'Cairo', system-ui, sans-serif;
+  font-style: normal;
+  letter-spacing: 0;
+  word-spacing: 0;
+}
+
+/* Shared Surface Primitives */
+.glass-nav {
+  background: var(--nav-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.surface-card {
+  background-color: var(--surface-secondary);
+  border: 1px solid var(--border-subtle);
+  transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+              transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.surface-card:hover {
+  border-color: var(--border-hover);
+}
+
+/* Calm Background Ambient Depth (Zero harsh glare flare) */
+.ambient-glow-top {
+  background: radial-gradient(ellipse 65% 40% at 50% -15%, rgba(2, 132, 255, 0.05), transparent 72%);
+  pointer-events: none;
+}
+
+html.light .ambient-glow-top {
+  background: radial-gradient(ellipse 65% 40% at 50% -15%, rgba(2, 132, 255, 0.025), transparent 72%);
+}
+
+/* =========================================================
+   ARCHITECTURAL CANVAS DEPTH (BALANCED GRID & INTERSECTION DOTS)
+   ========================================================= */
+.bg-architectural-grid {
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(56, 189, 248, 0.11) 1.15px, transparent 0),
+    linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+  background-size: 32px 32px;
+  -webkit-mask-image: radial-gradient(ellipse 92% 88% at 50% 38%, #000 62%, transparent 100%);
+  mask-image: radial-gradient(ellipse 92% 88% at 50% 38%, #000 62%, transparent 100%);
+  contain: strict;
+  transform: translateZ(0);
+  pointer-events: none;
+}
+
+html.light .bg-architectural-grid,
+[data-theme="light"] .bg-architectural-grid {
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(2, 132, 255, 0.09) 1.15px, transparent 0),
+    linear-gradient(to right, rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.04) 1px, transparent 1px);
+}
+
+/* Subtle Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--surface-canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.3);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.5);
+}
+
+/* Dedicated Print / Resume Export Styles */
+@media print {
+  header,
+  nav,
+  footer,
+  .glass-nav,
+  .ambient-glow-top,
+  button,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 10.5pt !important;
+    line-height: 1.45 !important;
+  }
+
+  body.printing-resume #root {
+    display: none !important;
+  }
+
+  .resume-printable-overlay {
+    position: static !important;
+    inset: auto !important;
+    padding: 0 !important;
+    background: transparent !important;
+    overflow: visible !important;
+  }
+
+  .resume-printable-sheet {
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+  }
+}
+
+/* =========================================================
+   PROGRESSIVE SHIMMER SKELETON TOKENS
+   ========================================================= */
+@keyframes shimmerSweep {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    105deg,
+    #182034 15%,
+    #283757 45%,
+    rgba(2, 132, 255, 0.24) 55%,
+    #182034 85%
+  );
+  background-size: 220% 100%;
+  animation: shimmerSweep 1.45s ease-in-out infinite;
+}
+
+html.light .skeleton-shimmer {
+  background: linear-gradient(
+    105deg,
+    #e2e8f0 15%,
+    #f1f5f9 48%,
+    rgba(2, 132, 255, 0.14) 55%,
+    #e2e8f0 85%
+  );
+  background-size: 220% 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer {
+    animation: none;
+    background: var(--surface-elevated);
+  }
+}
+
+/* =========================================================
+   UNIFIED CALM BUTTON INTERACTIONS & SCREENSHOT SHARPNESS
+   ========================================================= */
+.btn-kinetic {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+  will-change: transform;
+}
+
+.btn-kinetic:hover {
+  transform: translate3d(0, -1px, 0);
+}
+
+.btn-kinetic:active {
+  transform: translate3d(0, 0, 0) scale3d(0.985, 0.985, 1);
+}
+
+.crisp-screenshot {
+  image-rendering: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-kinetic:hover,
+  .btn-kinetic:active {
+    transform: none;
+  }
+}
+
+/* =========================================================
+   GENTLE CSS FLOATING ANIMATIONS (HEADSHOT & BRAND EMBLEM)
+   ========================================================= */
+@keyframes gentleFloatY {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -11px, 0);
+  }
+}
+
+@keyframes gentleFloatSway {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate3d(9px, -10px, 0) rotate(6deg);
+  }
+  50% {
+    transform: translate3d(2px, -13px, 0) rotate(1.5deg);
+  }
+  75% {
+    transform: translate3d(-7px, -4px, 0) rotate(-5.5deg);
+  }
+}
+
+.animate-float-gentle {
+  animation: gentleFloatY 3.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-float-sway {
+  animation: gentleFloatSway 3.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-gentle,
+  .animate-float-sway,
+  .brand-orbital-ring,
+  .brand-liquid-aura,
+  .brand-orbit-ring-a,
+  .brand-orbit-ring-b,
+  .brand-aperture-outer,
+  .brand-aperture-inner,
+  .brand-shockwave-ring,
+  .skill-shimmer-card::after,
+  .stack-logo-tile:hover .stack-logo-glyph,
+  .stack-logo-tile:focus-visible .stack-logo-glyph,
+  .stack-logo-tile[data-selected="true"] .stack-logo-glyph,
+  .stack-logo-tile:hover .stack-logo-halo,
+  .stack-logo-tile:focus-visible .stack-logo-halo,
+  .stack-logo-tile[data-selected="true"] .stack-logo-halo,
+  .stack-inspector-card:hover .stack-inspector-emblem .stack-logo-glyph,
+  .stack-inspector-emblem .stack-logo-glyph,
+  .stack-inspector-emblem .stack-logo-halo,
+  .stack-inspector-swap,
+  .group:hover .stack-logo-glyph,
+  .group:focus-visible .stack-logo-glyph,
+  .group:hover .stack-logo-halo,
+  .group:focus-visible .stack-logo-halo {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+/* =========================================================
+   3 SIGNATURE BRAND SEAL PRESETS (LIQUID / ORBIT / APERTURE)
+   ========================================================= */
+@keyframes brandOrbitalSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes brandOrbitalReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes liquidAuraMorph {
+  0%, 100% {
+    border-radius: 56% 44% 52% 48% / 48% 55% 45% 52%;
+    transform: rotate(0deg) scale3d(1, 1, 1);
+  }
+  33% {
+    border-radius: 44% 56% 47% 53% / 57% 43% 56% 44%;
+    transform: rotate(120deg) scale3d(1.06, 0.96, 1);
+  }
+  66% {
+    border-radius: 53% 47% 58% 42% / 44% 58% 42% 56%;
+    transform: rotate(240deg) scale3d(0.96, 1.06, 1);
+  }
+}
+
+@keyframes sealShockwave {
+  0% {
+    transform: scale3d(0.92, 0.92, 1);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale3d(1.95, 1.95, 1);
+    opacity: 0;
+  }
+}
+
+.brand-orbital-ring {
+  animation: brandOrbitalSpin 9s linear infinite;
+  will-change: transform, opacity;
+}
+
+.brand-liquid-aura {
+  animation: liquidAuraMorph 5.5s ease-in-out infinite;
+  will-change: transform, border-radius;
+}
+
+.brand-gyro-zone:hover .brand-liquid-aura {
+  animation-duration: 2.2s;
+}
+
+.brand-orbit-ring-a {
+  animation: brandOrbitalSpin 5.4s linear infinite;
+  will-change: transform;
+}
+
+.brand-orbit-ring-b {
+  animation: brandOrbitalReverse 7.2s linear infinite;
+  will-change: transform;
+}
+
+.brand-gyro-zone:hover .brand-orbit-ring-a {
+  animation-duration: 1.9s;
+}
+
+.brand-gyro-zone:hover .brand-orbit-ring-b {
+  animation-duration: 2.6s;
+}
+
+.brand-aperture-outer {
+  animation: brandOrbitalSpin 12s linear infinite;
+  will-change: transform;
+}
+
+.brand-aperture-inner {
+  animation: brandOrbitalReverse 9s linear infinite;
+  will-change: transform;
+}
+
+.brand-gyro-zone:hover .brand-aperture-outer {
+  animation-duration: 3.4s;
+}
+
+.brand-gyro-zone:hover .brand-aperture-inner {
+  animation-duration: 2.4s;
+}
+
+.brand-shockwave-ring {
+  animation: sealShockwave 720ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.brand-gyro-zone:hover .brand-orbital-ring,
+.brand-gyro-zone:focus-within .brand-orbital-ring {
+  animation-duration: 3.2s;
+}
+
+.brand-gyro-zone:hover .animate-float-gentle,
+.brand-gyro-zone:hover .animate-float-sway {
+  animation-play-state: paused;
+}
+
+/* Gentle GPU-Composited Tech Logo Hover & Selection Pulsation */
+@keyframes techLogoPulsate {
+  0%, 100% {
+    transform: scale3d(1, 1, 1);
+  }
+  50% {
+    transform: scale3d(1.13, 1.13, 1);
+  }
+}
+
+@keyframes techLogoPulsateSoft {
+  0%, 100% {
+    transform: scale3d(1, 1, 1);
+  }
+  50% {
+    transform: scale3d(1.07, 1.07, 1);
+  }
+}
+
+@keyframes techLogoHaloPulse {
+  0%, 100% {
+    transform: scale3d(0.96, 0.96, 1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale3d(1.22, 1.22, 1);
+    opacity: 0.92;
+  }
+}
+
+@keyframes stackInspectorReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.stack-logo-glyph {
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.stack-muted-glyph {
+  filter: saturate(0.95) brightness(0.98);
+  opacity: 0.9;
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.stack-logo-tile:hover .stack-muted-glyph,
+.stack-logo-tile:focus-visible .stack-muted-glyph,
+.stack-logo-tile[data-selected="true"] .stack-muted-glyph {
+  filter: saturate(1.12) brightness(1.06);
+  opacity: 1;
+}
+
+.stack-tile-well {
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.stack-logo-tile:hover .stack-tile-well,
+.stack-logo-tile:focus-visible .stack-tile-well,
+.stack-logo-tile[data-selected="true"] .stack-tile-well {
+  transform: translate3d(0, -2px, 0);
+}
+
+.stack-tile-name {
+  opacity: 1;
+  transform: none;
+  transition: color 160ms ease;
+}
+
+.stack-logo-halo {
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease;
+  will-change: transform, opacity;
+}
+
+.stack-logo-tile[data-selected="true"] .stack-logo-glyph,
+.stack-inspector-emblem .stack-logo-glyph {
+  animation: techLogoPulsateSoft 2.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.stack-logo-tile[data-selected="true"] .stack-logo-halo,
+.stack-inspector-emblem .stack-logo-halo {
+  animation: techLogoHaloPulse 2.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.stack-logo-tile:hover .stack-logo-glyph,
+.stack-logo-tile:focus-visible .stack-logo-glyph,
+.stack-inspector-card:hover .stack-inspector-emblem .stack-logo-glyph,
+.group:hover .stack-logo-glyph,
+.group:focus-visible .stack-logo-glyph {
+  animation: techLogoPulsate 1.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.stack-logo-tile:hover .stack-logo-halo,
+.stack-logo-tile:focus-visible .stack-logo-halo,
+.stack-inspector-card:hover .stack-inspector-emblem .stack-logo-halo,
+.group:hover .stack-logo-halo,
+.group:focus-visible .stack-logo-halo {
+  animation: techLogoHaloPulse 1.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.stack-inspector-swap {
+  animation: stackInspectorReveal 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Tier 1 GPU-Composited Skill Card Hover Shimmer */
+.skill-shimmer-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.skill-shimmer-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(2, 132, 255, 0.085) 48%,
+    rgba(0, 199, 255, 0.12) 52%,
+    transparent 80%
+  );
+  transform: translate3d(-120%, 0, 0);
+  transition: transform 620ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.skill-shimmer-card:hover::after {
+  transform: translate3d(120%, 0, 0);
+}
+
+[dir="rtl"] .progress-bar {
+  transform-origin: right;
+}
+
+/* =========================================================
+   BENTO CARD SHIMMER, LEAF LUMINOUS AURA & 4TH WALL AVATAR GLOW
+   ========================================================= */
+.card-shimmer {
+  position: relative;
+}
+
+.card-shimmer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 12%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(2, 132, 255, 0.55), transparent);
+  opacity: 0;
+  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.card-shimmer:hover::before,
+.card-shimmer:focus-within::before {
+  opacity: 1;
+}
+
+@keyframes leafAuraPulse {
+  0%, 100% {
+    transform: scale3d(0.95, 0.95, 1);
+    opacity: 0.58;
+  }
+  50% {
+    transform: scale3d(1.12, 1.12, 1);
+    opacity: 0.92;
+  }
+}
+
+.leaf-luminous-aura {
+  animation: leafAuraPulse 3.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes fourthWallPulseRing {
+  0% {
+    transform: scale3d(0.96, 0.96, 1);
+    opacity: 0.72;
+  }
+  65% {
+    transform: scale3d(1.24, 1.24, 1);
+    opacity: 0.18;
+  }
+  100% {
+    transform: scale3d(1.32, 1.32, 1);
+    opacity: 0;
+  }
+}
+
+.fourth-wall-avatar-trigger {
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.fourth-wall-avatar-trigger:hover,
+.fourth-wall-avatar-trigger:focus-visible {
+  transform: scale3d(1.045, 1.045, 1);
+}
+
+.fourth-wall-pulse-ring {
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.fourth-wall-avatar-trigger:hover .fourth-wall-pulse-ring,
+.fourth-wall-avatar-trigger:focus-visible .fourth-wall-pulse-ring {
+  animation: fourthWallPulseRing 1.55s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.fourth-wall-avatar-shell {
+  transition:
+    box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.fourth-wall-avatar-trigger:hover .fourth-wall-avatar-shell,
+.fourth-wall-avatar-trigger:focus-visible .fourth-wall-avatar-shell {
+  box-shadow:
+    0 0 0 2px rgba(2, 132, 255, 0.45),
+    0 0 22px rgba(2, 132, 255, 0.42),
+    0 0 34px rgba(239, 68, 68, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leaf-luminous-aura,
+  .fourth-wall-pulse-ring {
+    animation: none !important;
+  }
+  .fourth-wall-avatar-trigger:hover,
+  .fourth-wall-avatar-trigger:focus-visible {
+    transform: none !important;
+  }
+}
+
+
+
+
