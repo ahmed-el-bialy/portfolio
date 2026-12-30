@@ -1134,8 +1134,8 @@ async function startServer() {
           (!/[KMB]/i.test(rawDownloads) &&
             numericRaw !== null &&
             Number.isFinite(numericRaw) &&
-            numericRaw < 40))
-          ? '40+'
+            numericRaw < 43))
+          ? '43+'
           : rawDownloads;
 
       // Current version or Updated on date
@@ -1184,7 +1184,7 @@ async function startServer() {
         title: appId === 'com.ahmed.revio' ? 'Revio' : appId,
         storeUrl,
         isLive: appId === 'com.ahmed.revio',
-        downloads: appId === 'com.ahmed.revio' ? '40+' : null,
+        downloads: appId === 'com.ahmed.revio' ? '43+' : null,
         rating: null,
         reviewsCount: null,
         updatedAt: null,

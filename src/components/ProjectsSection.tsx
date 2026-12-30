@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   FolderGit2,
@@ -106,6 +107,8 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
   const [hoveredCardId, setHoveredCardId] = useState<string | number | null>(null);
   const [visibleRepoCount, setVisibleRepoCount] = useState<number>(6);
   const [isManualRefreshing, setIsManualRefreshing] = useState(false);
+  const [isGithubAvatarFlipped, setIsGithubAvatarFlipped] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     setVisibleRepoCount(6);
@@ -458,6 +461,9 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
       .sort((a, b) => {
         if (sortBy === 'stars') return b.stargazers_count - a.stargazers_count;
         if (sortBy === 'name') return a.name.localeCompare(b.name);
+        const aIsRevio = a.name.toLowerCase() === 'revio';
+        const bIsRevio = b.name.toLowerCase() === 'revio';
+        if (aIsRevio !== bIsRevio) return aIsRevio ? -1 : 1;
         return new Date(b.pushed_at).getTime() - new Date(a.pushed_at).getTime();
       });
   }, [githubRepos, selectedLanguage, frameworkFilter, repoSearch, sortBy]);
@@ -546,16 +552,65 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
           {/* Left Profile Identity + Live Status + Actions */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 flex-1 min-w-0">
             <div className="flex items-center gap-3.5 min-w-0">
-              <div className="relative w-12 h-12 sm:w-13 sm:h-13 rounded-2xl p-[2px] bg-gradient-to-br from-[#0284ff] via-[#38bdf8] to-emerald-400 shrink-0 shadow-sm">
-                <div className="w-full h-full rounded-[14px] overflow-hidden bg-slate-950">
-                  <ImageWithSkeleton
-                    src={githubStats.avatar_url || 'https://avatars.githubusercontent.com/u/245139141?v=4'}
-                    alt="Ahmed El-Bialy"
-                    loading="eager"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              </div>
+              <button
+                type="button"
+                onClick={() => setIsGithubAvatarFlipped((prev) => !prev)}
+                aria-pressed={isGithubAvatarFlipped}
+                aria-label={
+                  lang === 'ar'
+                    ? 'صورة أحمد البيلي — اضغط لقلب الصورة'
+                    : 'Ahmed El-Bialy — click to flip portrait'
+                }
+                style={{ perspective: 800 }}
+                className="group relative w-14 h-14 sm:w-[60px] sm:h-[60px] rounded-full shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff]"
+              >
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-1.5 rounded-full bg-[radial-gradient(circle,rgba(2,132,255,0.22)_0%,transparent_72%)] blur-sm"
+                />
+                <motion.div
+                  animate={{ rotateY: isGithubAvatarFlipped ? 180 : 0 }}
+                  transition={
+                    prefersReducedMotion
+                      ? { duration: 0.15 }
+                      : { type: 'spring', stiffness: 230, damping: 24 }
+                  }
+                  style={{ transformStyle: 'preserve-3d' }}
+                  className="relative w-full h-full rounded-full"
+                >
+                  <span
+                    style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}
+                    className="absolute inset-0 rounded-full p-[2px] bg-gradient-to-b from-[#38bdf8]/70 via-[#0284ff]/40 to-transparent shadow-sm ring-1 ring-[#38bdf8]/25"
+                  >
+                    <span className="block w-full h-full rounded-full overflow-hidden bg-slate-100 dark:bg-[#131926]">
+                      <img
+                        src={AHMED_CONFIG.illustratedAvatarLocal}
+                        alt="Ahmed El-Bialy"
+                        loading="eager"
+                        decoding="async"
+                        className="w-full h-full object-cover object-center"
+                      />
+                    </span>
+                  </span>
+                  <span
+                    style={{
+                      backfaceVisibility: 'hidden',
+                      WebkitBackfaceVisibility: 'hidden',
+                      transform: 'rotateY(180deg)',
+                    }}
+                    className="absolute inset-0 rounded-full p-[2px] bg-gradient-to-b from-emerald-400/70 via-[#0284ff]/45 to-transparent shadow-sm ring-1 ring-emerald-400/30"
+                  >
+                    <span className="block w-full h-full rounded-full overflow-hidden bg-[#0f1117]">
+                      <ImageWithSkeleton
+                        src={AHMED_CONFIG.avatarLocal || githubStats.avatar_url || 'https://avatars.githubusercontent.com/u/245139141?v=4'}
+                        alt="Ahmed El-Bialy"
+                        loading="eager"
+                        className="w-full h-full object-cover object-center"
+                      />
+                    </span>
+                  </span>
+                </motion.div>
+              </button>
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -801,9 +856,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
       {/* TAB 1: FEATURED PRODUCTION APPS */}
       {activeTab === 'featured' && (() => {
         const showRevioSpotlight = frameworkFilter === 'all' && !repoSearch.trim();
-        const gridFeaturedProjects = showRevioSpotlight
-          ? filteredFeaturedProjects.filter((p) => p.repoName.toLowerCase() !== 'revio')
-          : filteredFeaturedProjects;
+        const gridFeaturedProjects = filteredFeaturedProjects;
 
         return (
         <>

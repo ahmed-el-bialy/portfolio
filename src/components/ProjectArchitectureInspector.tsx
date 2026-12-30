@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   Layers,
@@ -40,7 +40,7 @@ import {
 } from '../utils/folderTreeParser';
 
 type ArchLayerId = 'presentation' | 'domain' | 'data';
-type InspectorViewMode = 'visual' | 'technical';
+type InspectorViewMode = 'all' | 'visual' | 'technical';
 type FolderViewStyle = 'explorer' | 'ascii';
 
 interface ProjectArchitectureInspectorProps {
@@ -51,7 +51,9 @@ interface ProjectArchitectureInspectorProps {
   githubRepoUrl: string;
   techStack: string[];
   architectureNotes: string[];
+  caseStudyHighlights?: string[];
   folderTree?: string;
+  dataFlowDiagram?: string;
   releaseInfo: RepoReleaseInfo;
   realApkSizeLabel: string | null;
 }
@@ -321,12 +323,14 @@ export const ProjectArchitectureInspector: React.FC<ProjectArchitectureInspector
   githubRepoUrl,
   techStack,
   architectureNotes,
+  caseStudyHighlights = [],
   folderTree,
+  dataFlowDiagram,
   releaseInfo,
   realApkSizeLabel,
 }) => {
   const prefersReducedMotion = Boolean(useReducedMotion());
-  const [viewMode, setViewMode] = useState<InspectorViewMode>('visual');
+  const [viewMode, setViewMode] = useState<InspectorViewMode>('all');
   const [folderViewStyle, setFolderViewStyle] = useState<FolderViewStyle>('explorer');
   const [activeLayer, setActiveLayer] = useState<ArchLayerId>('presentation');
   const [prevLayerIdx, setPrevLayerIdx] = useState<number>(0);
@@ -334,6 +338,8 @@ export const ProjectArchitectureInspector: React.FC<ProjectArchitectureInspector
   const [isAutoStepping, setIsAutoStepping] = useState<boolean>(false);
 
   const isRtl = dir === 'rtl';
+  const showVisualSection = viewMode === 'all' || viewMode === 'visual';
+  const showTechnicalSection = viewMode === 'all' || viewMode === 'technical';
   const layerTechMap = useMemo(() => classifyStackByLayer(techStack), [techStack]);
 
   const selectLayer = (nextId: ArchLayerId, stopAutoPlay = true) => {
@@ -347,7 +353,7 @@ export const ProjectArchitectureInspector: React.FC<ProjectArchitectureInspector
   };
 
   useEffect(() => {
-    if (!isAutoStepping || viewMode !== 'visual') return;
+    if (!isAutoStepping || viewMode === 'technical') return;
     const timer = window.setInterval(() => {
       setActiveLayer((prev) => {
         const curIdx = LAYER_ORDER.indexOf(prev);
@@ -369,6 +375,12 @@ export const ProjectArchitectureInspector: React.FC<ProjectArchitectureInspector
   const activeLayerIdx = LAYER_ORDER.indexOf(activeLayer);
   const isReturningFlow = activeLayerIdx < prevLayerIdx;
 
+  // Stabilize techStack dependency by serialized key so live metadata re-renders never wipe expanded folders
+  const techStackKey = useMemo(
+    () => (Array.isArray(techStack) ? techStack.join('|') : ''),
+    [techStack]
+  );
+
   // Parse folderTree from GitHub README when available, otherwise derive Clean Architecture blueprint
   const { treeNodes, isLiveGithubTree } = useMemo(() => {
     if (folderTree) {
@@ -381,10 +393,14 @@ export const ProjectArchitectureInspector: React.FC<ProjectArchitectureInspector
       treeNodes: buildFallbackArchitectureTree(repoName, techStack),
       isLiveGithubTree: false,
     };
-  }, [folderTree, repoName, techStack]);
+  }, [folderTree, repoName, techStackKey]);
 
   const allExpandableIds = useMemo(() => collectFolderIds(treeNodes), [treeNodes]);
   const treeStats = useMemo(() => countTreeNodes(treeNodes), [treeNodes]);
+
+  const initializedRepoRef = useRef<string>(repoName);
+  const userTouchedFoldersRef = useRef<boolean>(false);
+  const expandAllActiveRef = useRef<boolean>(false);
 
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => {
     const initial = new Set<string>();
@@ -398,17 +414,43 @@ export const ProjectArchitectureInspector: React.FC<ProjectArchitectureInspector
   });
 
   useEffect(() => {
-    const initial = new Set<string>();
-    treeNodes.forEach((n) => {
-      if (n.type === 'folder') initial.add(n.id);
-      n.children.forEach((c) => {
-        if (c.type === 'folder') initial.add(c.id);
+    if (initializedRepoRef.current !== repoName) {
+      initializedRepoRef.current = repoName;
+      userTouchedFoldersRef.current = false;
+      expandAllActiveRef.current = false;
+      const initial = new Set<string>();
+      treeNodes.forEach((n) => {
+        if (n.type === 'folder') initial.add(n.id);
+        n.children.forEach((c) => {
+          if (c.type === 'folder') initial.add(c.id);
+        });
       });
-    });
-    setExpandedIds(initial);
-  }, [treeNodes]);
+      setExpandedIds(initial);
+      return;
+    }
+
+    if (expandAllActiveRef.current) {
+      setExpandedIds(new Set(allExpandableIds));
+      return;
+    }
+
+    if (!userTouchedFoldersRef.current && isLiveGithubTree) {
+      setExpandedIds((prev) => {
+        const next = new Set(prev);
+        treeNodes.forEach((n) => {
+          if (n.type === 'folder') next.add(n.id);
+          n.children.forEach((c) => {
+            if (c.type === 'folder') next.add(c.id);
+          });
+        });
+        return next;
+      });
+    }
+  }, [repoName, treeNodes, allExpandableIds, isLiveGithubTree]);
 
   const toggleFolderId = (id: string) => {
+    userTouchedFoldersRef.current = true;
+    expandAllActiveRef.current = false;
     setExpandedIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -421,10 +463,12 @@ export const ProjectArchitectureInspector: React.FC<ProjectArchitectureInspector
     allExpandableIds.length > 0 && allExpandableIds.every((id) => expandedIds.has(id));
 
   const handleToggleAllFolders = () => {
+    userTouchedFoldersRef.current = true;
     if (allExpanded) {
-      // Collapse all except top root
+      expandAllActiveRef.current = false;
       setExpandedIds(new Set(treeNodes.map((n) => n.id)));
     } else {
+      expandAllActiveRef.current = true;
       setExpandedIds(new Set(allExpandableIds));
     }
   };
@@ -558,7 +602,11 @@ export const ProjectArchitectureInspector: React.FC<ProjectArchitectureInspector
             </span>
           </h4>
           <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-            {viewMode === 'visual'
+            {viewMode === 'all'
+              ? lang === 'ar'
+                ? 'مخطط Clean Architecture التفاعلي مع تقسيمة مجلدات المستودع وتدفق البيانات المباشر من GitHub'
+                : 'Interactive Clean Architecture workflow paired with live GitHub repository folder structure & data flow'
+              : viewMode === 'visual'
               ? lang === 'ar'
                 ? 'عرض تفاعلي لمراحل Clean Architecture — اضغط على أي مرحلة لتتبع التدفق خطوة بخطوة'
                 : 'Interactive Clean Architecture workflow — click any stage to animate state & data flow step by step'
@@ -569,38 +617,52 @@ export const ProjectArchitectureInspector: React.FC<ProjectArchitectureInspector
         </div>
 
         {/* Clean Segmented View Toggle */}
-        <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-[#0c1018] border border-slate-200/90 dark:border-white/10 self-start sm:self-auto shrink-0 gap-1">
+        <div className="inline-flex flex-wrap items-center p-1 rounded-xl bg-slate-100 dark:bg-[#0c1018] border border-slate-200/90 dark:border-white/10 self-start sm:self-auto shrink-0 gap-1">
+          <button
+            type="button"
+            onClick={() => setViewMode('all')}
+            aria-pressed={viewMode === 'all'}
+            className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-[34px] rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+              viewMode === 'all'
+                ? 'bg-white dark:bg-[#172033] text-[#0369a1] dark:text-[#38bdf8] shadow-xs border border-slate-200/70 dark:border-white/10'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <Layers size={13.5} className="shrink-0" />
+            <span>{lang === 'ar' ? 'العرض الشامل' : 'Full Blueprint'}</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setViewMode('visual')}
             aria-pressed={viewMode === 'visual'}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-[34px] rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-[34px] rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
               viewMode === 'visual'
                 ? 'bg-white dark:bg-[#172033] text-[#0369a1] dark:text-[#38bdf8] shadow-xs border border-slate-200/70 dark:border-white/10'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             <LayoutGrid size={13.5} className="shrink-0" />
-            <span>{lang === 'ar' ? 'مسار المعمارية' : 'Workflow Diagram'}</span>
+            <span>{lang === 'ar' ? 'مسار المعمارية' : 'Workflow Only'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setViewMode('technical')}
             aria-pressed={viewMode === 'technical'}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-[34px] rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-[34px] rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
               viewMode === 'technical'
                 ? 'bg-white dark:bg-[#172033] text-[#0369a1] dark:text-[#38bdf8] shadow-xs border border-slate-200/70 dark:border-white/10'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             <FolderTree size={13.5} className="shrink-0" />
-            <span>{lang === 'ar' ? 'تنظيم الفولدرات' : 'Folders & CLI'}</span>
+            <span>{lang === 'ar' ? 'الفولدرات والأوامر' : 'Folders & CLI'}</span>
           </button>
         </div>
       </div>
 
-      {viewMode === 'visual' ? (
+      {showVisualSection && (
         <div className="space-y-5">
           {/* Interactive Clean 3-Layer Animated Workflow Diagram */}
           <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#0d111a] p-4 sm:p-6 space-y-5 shadow-xs">
@@ -1010,9 +1072,30 @@ export const ProjectArchitectureInspector: React.FC<ProjectArchitectureInspector
             </div>
           )}
         </div>
-      ) : (
-        /* FOLDERS & CLI VIEW: Eye-Friendly Interactive Folder Explorer + Original GitHub ASCII Toggle */
+      )}
+
+      {/* FOLDERS, EXTRACTED DATA FLOW & CLI VIEW: Always shown in Full Blueprint mode or Folders & CLI tab */}
+      {showTechnicalSection && (
         <div className="space-y-5">
+          {caseStudyHighlights.length > 0 && (
+            <div className="p-4 sm:p-5 rounded-2xl border border-[#0284ff]/20 dark:border-[#0284ff]/25 bg-[#0284ff]/[0.04] dark:bg-[#0284ff]/[0.07] space-y-2.5">
+              <h5 className="text-xs font-bold text-[#0369a1] dark:text-[#38bdf8] flex items-center gap-2">
+                <Workflow size={14} className="shrink-0" />
+                <span>
+                  {lang === 'ar' ? 'أبرز النقاط الهندسية في دراسة الحالة' : 'Key Engineering Case Study Highlights'}
+                </span>
+              </h5>
+              <ul className="space-y-1.5 text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
+                {caseStudyHighlights.map((item, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <span className="text-[#0284ff] font-mono shrink-0">·</span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {architectureNotes.length > 0 && (
             <div className="p-4 sm:p-5 rounded-2xl border border-slate-200/85 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02] space-y-2.5">
               <h5 className="text-xs font-bold text-slate-900 dark:text-white">
@@ -1026,6 +1109,21 @@ export const ProjectArchitectureInspector: React.FC<ProjectArchitectureInspector
                   </li>
                 ))}
               </ul>
+            </div>
+          )}
+
+          {dataFlowDiagram && (
+            <div dir="ltr" className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-[#0a0d16] text-slate-200 font-mono text-xs overflow-hidden shadow-xs">
+              <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2 bg-white/[0.03]">
+                <span className="flex items-center gap-2 font-bold text-[#38bdf8]">
+                  <Workflow size={14} />
+                  <span>{lang === 'ar' ? 'مخطط تدفق البيانات من README' : 'GitHub README Data Flow & State Machine'}</span>
+                </span>
+                <InlineCopyButton label="Copy Flow" value={dataFlowDiagram} lang={lang} />
+              </div>
+              <pre className="p-4 overflow-x-auto text-[11px] leading-relaxed text-slate-300">
+                {dataFlowDiagram}
+              </pre>
             </div>
           )}
 
@@ -1109,7 +1207,7 @@ export const ProjectArchitectureInspector: React.FC<ProjectArchitectureInspector
             </div>
 
             {folderViewStyle === 'explorer' || !folderTree ? (
-              <div dir="ltr" className="p-3 sm:p-4 space-y-0.5 max-h-[380px] overflow-y-auto">
+              <div dir="ltr" className="p-3 sm:p-4 space-y-0.5 overflow-x-auto">
                 {treeNodes.map((node) => (
                   <InteractiveTreeRow
                     key={node.id}

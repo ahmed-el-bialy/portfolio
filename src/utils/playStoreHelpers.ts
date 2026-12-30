@@ -1,8 +1,8 @@
 export const REVIO_APP_ID = 'com.ahmed.revio';
-export const REVIO_MINIMUM_DOWNLOADS_FLOOR = 40;
+export const REVIO_MINIMUM_DOWNLOADS_FLOOR = 43;
 
 /**
- * Parses a Play Store download badge string (e.g. "10+", "40+", "50+", "1K+", "10,000+")
+ * Parses a Play Store download badge string (e.g. "10+", "43+", "50+", "1K+", "10,000+")
  * into an approximate numeric lower bound so higher live tiers can pass through untouched.
  */
 export function parsePlayStoreDownloadsCount(raw?: string | null): number | null {
@@ -31,8 +31,8 @@ export function parsePlayStoreDownloadsCount(raw?: string | null): number | null
 /**
  * Normalizes Play Store download display counts.
  * For Revio (`com.ahmed.revio`), Google Play groups installs under "10+" until reaching 50+.
- * While verified installs sit at 43, we surface "40+" instead of "10+", and automatically pass
- * through higher buckets ("50+", "100+", "1K+", etc.) once Play Store updates.
+ * While verified Play Console installs sit at 43, we surface "43+" instead of "10+", and automatically
+ * pass through higher buckets ("50+", "100+", "1K+", etc.) once Play Store updates.
  */
 export function normalizePlayStoreDownloads(
   rawDownloads: string | null | undefined,

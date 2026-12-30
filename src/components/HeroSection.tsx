@@ -14,6 +14,7 @@ import {
   Smartphone,
   RotateCcw,
   GraduationCap,
+  Repeat2,
 } from 'lucide-react';
 import { DeveloperProfile, FEATURED_PROJECTS, Project } from '../data/portfolioData';
 import { AHMED_CONFIG } from '../data/config';
@@ -182,6 +183,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   const [rotatingWordIndex, setRotatingWordIndex] = useState(0);
   const [workModeIndex, setWorkModeIndex] = useState(0);
   const [avatarFailedRemote, setAvatarFailedRemote] = useState(false);
+  const [isPortraitFlipped, setIsPortraitFlipped] = useState(false);
+  const [beatPulses, setBeatPulses] = useState<number[]>([]);
+  const pulseTimerMapRef = useRef<number[]>([]);
   const heroFieldRef = useRef<HTMLElement>(null);
   const { data: playStats, isError: isPlayStatsError } = usePlayStoreAppStats('com.ahmed.revio');
 
@@ -189,10 +193,29 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
     setAvatarFailedRemote(false);
   }, [profile.avatarUrl]);
 
-  // Pull portrait directly from live GitHub avatar first; use local asset only on offline/network error
+  useEffect(() => {
+    return () => {
+      pulseTimerMapRef.current.forEach((id) => window.clearTimeout(id));
+      pulseTimerMapRef.current = [];
+    };
+  }, []);
+
+  const handlePortraitFlip = () => {
+    setIsPortraitFlipped((prev) => !prev);
+    if (prefersReducedMotion) return;
+    const pulseId = Date.now() + Math.random();
+    setBeatPulses((prev) => [...prev.slice(-3), pulseId]);
+    const tid = window.setTimeout(() => {
+      setBeatPulses((prev) => prev.filter((id) => id !== pulseId));
+    }, 950);
+    pulseTimerMapRef.current.push(tid);
+  };
+
+  // Prioritize crisp studio-resolution pre-cropped headshot locally, falling back to live GitHub avatar if needed
   const portraitSrc = !avatarFailedRemote
-    ? profile.avatarUrl || AHMED_CONFIG.avatarLocal
-    : profile.avatarLocalUrl || AHMED_CONFIG.avatarLocal;
+    ? AHMED_CONFIG.avatarLocal || profile.avatarUrl
+    : profile.avatarUrl || profile.avatarLocalUrl || '/profile-avatar.jpg';
+  const illustratedPortraitSrc = AHMED_CONFIG.illustratedAvatarLocal;
   const facebookUrl = (profile.facebookUrl || AHMED_CONFIG.socials.facebook || '').trim();
 
   const workModes = WORK_MODE_OPTIONS[lang];
@@ -234,7 +257,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           ? 'منشور'
           : 'Live';
       const playDownloadsDisplay =
-        normalizePlayStoreDownloads(safePlayStats?.downloads, 'com.ahmed.revio') || '40+';
+        normalizePlayStoreDownloads(safePlayStats?.downloads, 'com.ahmed.revio') || '43+';
       const safeRepoTotal =
         typeof totalReposCount === 'number' && Number.isFinite(totalReposCount) && totalReposCount > 0
           ? totalReposCount
@@ -323,7 +346,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           id: 'play-downloads',
           icon: Download,
           sourceLabel: lang === 'ar' ? 'إحصائيات مباشرة' : 'Store Sync',
-          value: '40+',
+          value: '43+',
           suffix: lang === 'ar' ? 'تحميل' : 'Downloads',
           label: lang === 'ar'
             ? 'إجمالي تثبيتات Revio من متجر Google Play'
@@ -396,17 +419,37 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   )}`;
 
   const channelLinks = [
-    { label: lang === 'ar' ? 'البريد' : 'Email', href: emailHref, icon: Mail, external: false },
     {
-      label: lang === 'ar' ? 'اتصال' : 'Call',
+      label: lang === 'ar' ? 'البريد الإلكتروني' : 'Email',
+      title: `${AHMED_CONFIG.email}`,
+      href: emailHref,
+      icon: Mail,
+      external: false,
+    },
+    {
+      label: lang === 'ar' ? 'اتصال هاتفي' : 'Phone Call',
+      title: `${AHMED_CONFIG.phone}`,
       href: `tel:${profile.phone}`,
       icon: Phone,
       external: false,
     },
-    { label: 'GitHub', href: profile.githubUrl, icon: Github, external: true },
-    { label: 'LinkedIn', href: profile.linkedinUrl, icon: Linkedin, external: true },
     {
-      label: lang === 'ar' ? 'YouTube · Fourth Wall' : 'YouTube · Fourth Wall',
+      label: 'GitHub',
+      title: 'GitHub (@ahmed-el-bialy)',
+      href: profile.githubUrl,
+      icon: Github,
+      external: true,
+    },
+    {
+      label: 'LinkedIn',
+      title: 'LinkedIn (/in/ahmedel-bialy)',
+      href: profile.linkedinUrl,
+      icon: Linkedin,
+      external: true,
+    },
+    {
+      label: 'YouTube · Fourth Wall',
+      title: 'Fourth Wall YouTube Channel (@4thWallHQ)',
       href: profile.youtubeUrl || AHMED_CONFIG.socials.youtube,
       icon: Youtube,
       external: true,
@@ -442,57 +485,65 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             variants={itemVariants}
             className="w-full flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2.5 sm:gap-3 pb-4 sm:pb-5 border-b border-slate-200/80 dark:border-white/[0.08]"
           >
-            {/* Unified single enclosure holding Open to Work + sliding work-mode label */}
-            <div
-              className="inline-flex items-center self-center sm:self-auto gap-2 sm:gap-2.5 px-3.5 py-1.5 rounded-full bg-emerald-500/[0.09] dark:bg-emerald-500/[0.13] border border-emerald-500/30 text-xs sm:text-[13px] max-w-full"
-              aria-label={
-                lang === 'ar'
-                  ? 'متاح للعمل: دوام كامل، عمل حر، عن بعد، نظام هجين، دوام جزئي'
-                  : 'Open to Work: Full-Time, Freelance, Remote, Hybrid, Part-Time'
-              }
-            >
-              <span className="inline-flex items-center gap-2 font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap shrink-0">
-                <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-                  {!prefersReducedMotion && (
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                  )}
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-                </span>
-                <span>{availabilityText}</span>
-              </span>
-
-              <span
+            {/* Unified single enclosure holding Open to Work + sliding work-mode label with pulsing gradient glow */}
+            <div className="relative inline-flex self-center sm:self-auto max-w-full">
+              <div
                 aria-hidden="true"
-                className="h-3.5 w-px bg-emerald-500/30 dark:bg-emerald-400/30 shrink-0"
+                className="open-work-glow-halo pointer-events-none absolute -inset-1 rounded-full bg-gradient-to-r from-emerald-400/50 via-[#0284ff]/45 to-[#38bdf8]/50 blur-md"
               />
-
-              <span
-                aria-live="polite"
-                className="inline-grid items-center overflow-hidden min-h-[24px] py-0.5 leading-snug font-semibold text-[#0369a1] dark:text-[#38bdf8] whitespace-nowrap"
-              >
-                {/* Invisible width-stabilizer spans keep the unified pill completely steady */}
-                {workModes.map((mode) => (
-                  <span
-                    key={`sizer-${mode}`}
-                    aria-hidden="true"
-                    className="col-start-1 row-start-1 invisible pointer-events-none select-none"
-                  >
-                    {mode}
+              <div className="relative p-[1px] rounded-full bg-gradient-to-r from-emerald-500/55 via-[#0284ff]/45 to-[#38bdf8]/55 shadow-[0_0_24px_rgba(16,185,129,0.18)] max-w-full">
+                <div
+                  className="inline-flex items-center gap-2 sm:gap-2.5 px-3.5 py-1.5 rounded-full bg-white/95 dark:bg-[#09121a]/92 backdrop-blur-md text-xs sm:text-[13px] max-w-full"
+                  aria-label={
+                    lang === 'ar'
+                      ? 'متاح للعمل: دوام كامل، عمل حر، عن بعد، نظام هجين، دوام جزئي'
+                      : 'Open to Work: Full-Time, Freelance, Remote, Hybrid, Part-Time'
+                  }
+                >
+                  <span className="inline-flex items-center gap-2 font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap shrink-0">
+                    <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                      {!prefersReducedMotion && (
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-80" />
+                      )}
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
+                    </span>
+                    <span>{availabilityText}</span>
                   </span>
-                ))}
-                <AnimatePresence initial={false}>
-                  <motion.span
-                    key={`${lang}-${currentWorkMode}`}
-                    initial={prefersReducedMotion ? false : { y: 6, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    exit={prefersReducedMotion ? undefined : { y: -6, opacity: 0 }}
-                    transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
-                    className="col-start-1 row-start-1 pointer-events-none"
+
+                  <span
+                    aria-hidden="true"
+                    className="h-3.5 w-px bg-emerald-500/30 dark:bg-emerald-400/30 shrink-0"
+                  />
+
+                  <span
+                    aria-live="polite"
+                    className="inline-grid items-center overflow-hidden min-h-[24px] py-0.5 leading-snug font-semibold text-[#0369a1] dark:text-[#38bdf8] whitespace-nowrap"
                   >
-                    {currentWorkMode}
-                  </motion.span>
-                </AnimatePresence>
-              </span>
+                    {/* Invisible width-stabilizer spans keep the unified pill completely steady */}
+                    {workModes.map((mode) => (
+                      <span
+                        key={`sizer-${mode}`}
+                        aria-hidden="true"
+                        className="col-start-1 row-start-1 invisible pointer-events-none select-none"
+                      >
+                        {mode}
+                      </span>
+                    ))}
+                    <AnimatePresence initial={false}>
+                      <motion.span
+                        key={`${lang}-${currentWorkMode}`}
+                        initial={prefersReducedMotion ? false : { y: 6, opacity: 0 }}
+                        animate={{ y: 0, opacity: 1 }}
+                        exit={prefersReducedMotion ? undefined : { y: -6, opacity: 0 }}
+                        transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
+                        className="col-start-1 row-start-1 pointer-events-none"
+                      >
+                        {currentWorkMode}
+                      </motion.span>
+                    </AnimatePresence>
+                  </span>
+                </div>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-2.5 gap-y-1 text-xs sm:text-[13px] font-medium text-slate-600 dark:text-[#94a3b8]">
@@ -507,34 +558,151 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           </motion.div>
 
           {/* Main Balanced Portrait + Editorial Intro Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-7 lg:gap-10 items-center">
-            {/* Prominent GitHub Portrait Container */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-center">
+            {/* Interactive 3D Flipping Portrait Medallion (Illustrated Persona ↔ Real Suit Photo) */}
             <motion.div
               variants={itemVariants}
-              className="md:col-span-4 lg:col-span-3 flex justify-center md:justify-start"
+              className="md:col-span-4 lg:col-span-3 flex flex-col items-center md:items-start justify-center py-1 gap-3"
             >
-              <div className="relative group">
+              <motion.button
+                type="button"
+                onClick={handlePortraitFlip}
+                aria-pressed={isPortraitFlipped}
+                whileTap={prefersReducedMotion ? undefined : { scale: 0.965 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+                aria-label={
+                  lang === 'ar'
+                    ? isPortraitFlipped
+                      ? `${displayName} — اضغط للعودة إلى الصورة المرسومة`
+                      : `${displayName} — اضغط لقلب الصورة وعرض الصورة الشخصية الحقيقية`
+                    : isPortraitFlipped
+                    ? `${displayName} — click to flip back to illustrated portrait`
+                    : `${displayName} — click to flip and reveal real headshot`
+                }
+                className="relative group flex items-center justify-center rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff] focus-visible:ring-offset-4 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#0f1117]"
+              >
+                {/* Atmospheric radial aura integrating portrait into page canvas */}
                 <div
                   aria-hidden="true"
-                  className="absolute -inset-2 rounded-[30px] bg-gradient-to-br from-[#0284ff]/25 via-[#38bdf8]/15 to-emerald-400/20 blur-xl opacity-70 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
+                  className="absolute -inset-6 rounded-full bg-[radial-gradient(circle,rgba(2,132,255,0.22)_0%,rgba(56,189,248,0.07)_50%,transparent_74%)] blur-xl opacity-75 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
                 />
-                <div className="relative w-32 h-32 sm:w-40 sm:h-40 md:w-44 md:h-44 lg:w-52 lg:h-52 rounded-[24px] sm:rounded-[26px] overflow-hidden p-[3px] bg-gradient-to-br from-[#0284ff] via-[#38bdf8] to-emerald-400 shadow-2xl shadow-[#0284ff]/15">
-                  <div className="w-full h-full rounded-[21px] sm:rounded-[23px] overflow-hidden bg-slate-100 dark:bg-[#141824]">
-                    <ImageWithSkeleton
-                      src={portraitSrc}
-                      alt={displayName}
-                      loading="eager"
-                      fetchPriority="high"
-                      onLoadError={() => {
-                        if (!avatarFailedRemote && (profile.avatarLocalUrl || AHMED_CONFIG.avatarLocal)) {
-                          setAvatarFailedRemote(true);
-                        }
+
+                {/* Outer Orbital Boundary Ring */}
+                <div
+                  aria-hidden="true"
+                  className="absolute -inset-3 rounded-full border border-[#0284ff]/25 dark:border-[#38bdf8]/28 group-hover:scale-[1.03] group-hover:border-[#0284ff]/50 transition-all duration-300 pointer-events-none"
+                />
+
+                {/* Subtle Concentric Music-Beat Pulse Ripples Inside/Along Outer Ring on Click */}
+                <AnimatePresence>
+                  {beatPulses.map((pulseId) => (
+                    <React.Fragment key={pulseId}>
+                      <motion.span
+                        aria-hidden="true"
+                        initial={{ scale: 0.96, opacity: 0.78 }}
+                        animate={{ scale: [0.96, 1.07, 1.15], opacity: [0.78, 0.42, 0] }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.68, ease: [0.16, 1, 0.3, 1] }}
+                        className="pointer-events-none absolute -inset-2.5 rounded-full border-[1.5px] border-[#0284ff]/75 dark:border-[#38bdf8]/75 shadow-[0_0_12px_rgba(2,132,255,0.25)]"
+                      />
+                      <motion.span
+                        aria-hidden="true"
+                        initial={{ scale: 0.94, opacity: 0.65 }}
+                        animate={{ scale: [0.94, 1.04, 1.11], opacity: [0.65, 0.3, 0] }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.78, delay: 0.13, ease: [0.16, 1, 0.3, 1] }}
+                        className="pointer-events-none absolute -inset-2 rounded-full border border-emerald-400/55 dark:border-emerald-400/50"
+                      />
+                    </React.Fragment>
+                  ))}
+                </AnimatePresence>
+
+                <div
+                  className="relative w-44 h-44 sm:w-48 sm:h-48 lg:w-[228px] lg:h-[228px]"
+                  style={{ perspective: 1100 }}
+                >
+                  <motion.div
+                    animate={{ rotateY: isPortraitFlipped ? 180 : 0 }}
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0.15 }
+                        : { type: 'spring', stiffness: 210, damping: 24 }
+                    }
+                    style={{ transformStyle: 'preserve-3d' }}
+                    className="relative w-full h-full rounded-full"
+                  >
+                    {/* FRONT FACE: Illustrated Fourth Wall Persona */}
+                    <div
+                      style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}
+                      className="absolute inset-0 rounded-full p-[2px] bg-gradient-to-b from-[#38bdf8]/70 via-[#0284ff]/35 to-transparent shadow-[0_20px_50px_-14px_rgba(2,132,255,0.34)]"
+                    >
+                      <div className="relative w-full h-full rounded-full overflow-hidden bg-slate-100 dark:bg-[#131926]">
+                        <img
+                          src={illustratedPortraitSrc}
+                          alt={
+                            lang === 'ar'
+                              ? `${displayName} — الرسمة التوضيحية`
+                              : `${displayName} — Illustrated Avatar`
+                          }
+                          loading="eager"
+                          fetchPriority="high"
+                          decoding="async"
+                          className="w-full h-full object-cover object-center"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 rounded-full shadow-[inset_0_0_24px_rgba(8,9,13,0.28)] bg-gradient-to-t from-[#08090d]/25 via-transparent to-transparent"
+                        />
+                      </div>
+                    </div>
+
+                    {/* BACK FACE: Real Professional Suit Headshot */}
+                    <div
+                      style={{
+                        backfaceVisibility: 'hidden',
+                        WebkitBackfaceVisibility: 'hidden',
+                        transform: 'rotateY(180deg)',
                       }}
-                      className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
-                    />
-                  </div>
+                      className="absolute inset-0 rounded-full p-[2px] bg-gradient-to-b from-emerald-400/70 via-[#0284ff]/45 to-transparent shadow-[0_20px_50px_-14px_rgba(2,132,255,0.38)]"
+                    >
+                      <div className="relative w-full h-full rounded-full overflow-hidden bg-[#0f1117]">
+                        <ImageWithSkeleton
+                          src={portraitSrc}
+                          alt={displayName}
+                          loading="eager"
+                          onLoadError={() => {
+                            if (!avatarFailedRemote && (profile.avatarUrl || profile.avatarLocalUrl)) {
+                              setAvatarFailedRemote(true);
+                            }
+                          }}
+                          className="w-full h-full object-cover object-center"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 rounded-full shadow-[inset_0_0_24px_rgba(8,9,13,0.38)] bg-gradient-to-t from-[#08090d]/35 via-transparent to-transparent dark:from-[#0f1117]/50"
+                        />
+                      </div>
+                    </div>
+                  </motion.div>
                 </div>
-              </div>
+              </motion.button>
+
+              <button
+                type="button"
+                onClick={handlePortraitFlip}
+                className="inline-flex items-center justify-center gap-1.5 text-[11.5px] font-medium text-slate-500 dark:text-slate-400 hover:text-[#0369a1] dark:hover:text-[#38bdf8] transition-colors cursor-pointer md:self-center"
+              >
+                <Repeat2 size={12} className="shrink-0 opacity-80" />
+                <span>
+                  {isPortraitFlipped
+                    ? lang === 'ar'
+                      ? 'اضغط للعودة للرسمة'
+                      : 'Click to show artwork'
+                    : lang === 'ar'
+                    ? 'اضغط لعرض الصورة الشخصية'
+                    : 'Click to reveal photo'}
+                </span>
+              </button>
             </motion.div>
 
             {/* Right Editorial Headline, Specialty & Action Controls */}
@@ -575,34 +743,45 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                   {t.hero.tagline}
                 </p>
 
-                <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 sm:gap-2.5 text-xs sm:text-[14.5px] text-slate-700 dark:text-slate-200">
-                  <span className="font-semibold text-slate-900 dark:text-[#f1f5f9] shrink-0">
-                    {t.hero.specializedIn}:
-                  </span>
-                  {/* Fixed-dimension grid stack keeps container box width identical across all rotating phrases */}
-                  <span className="relative inline-grid items-center justify-items-center md:justify-items-start overflow-hidden min-h-[34px] px-3.5 py-1.5 leading-snug rounded-xl bg-[#0284ff]/8 dark:bg-[#0284ff]/14 border border-[#0284ff]/25 max-w-full">
-                    {rotatingWords.map((word) => (
+                {/* Refined, Calm & Subtly Distinct "Specialized in" Frosted Lockup */}
+                <div className="flex justify-center md:justify-start pt-0.5">
+                  <div className="inline-flex flex-col sm:flex-row items-center gap-x-2.5 gap-y-1 px-3.5 py-1.5 rounded-xl bg-slate-100/85 dark:bg-white/[0.035] border border-slate-200/85 dark:border-white/[0.09] backdrop-blur-sm shadow-[0_2px_12px_rgba(15,23,42,0.04)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] max-w-full">
+                    <span className="inline-flex items-center gap-1.5 text-[11.5px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 shrink-0">
                       <span
-                        key={`rot-sizer-${word}`}
                         aria-hidden="true"
-                        className="col-start-1 row-start-1 invisible pointer-events-none select-none font-bold text-xs sm:text-[13px] whitespace-nowrap"
-                      >
-                        {word}
-                      </span>
-                    ))}
-                    <AnimatePresence initial={false}>
-                      <motion.span
-                        key={`${lang}-${currentRotatingWord}`}
-                        initial={prefersReducedMotion ? false : { y: 6, opacity: 0 }}
-                        animate={{ y: 0, opacity: 1 }}
-                        exit={prefersReducedMotion ? undefined : { y: -6, opacity: 0 }}
-                        transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
-                        className="col-start-1 row-start-1 font-bold text-[#0369a1] dark:text-[#38bdf8] text-xs sm:text-[13px] whitespace-nowrap pointer-events-none"
-                      >
-                        {currentRotatingWord}
-                      </motion.span>
-                    </AnimatePresence>
-                  </span>
+                        className="w-1.5 h-1.5 rounded-full bg-[#0284ff] dark:bg-[#38bdf8] shadow-[0_0_8px_rgba(2,132,255,0.5)]"
+                      />
+                      <span>{t.hero.specializedIn}</span>
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="hidden sm:block h-3.5 w-px bg-slate-300/80 dark:bg-white/12 shrink-0"
+                    />
+                    {/* Width-stabilized rotating discipline phrase */}
+                    <span className="relative inline-grid items-center justify-items-center md:justify-items-start max-w-full">
+                      {rotatingWords.map((word) => (
+                        <span
+                          key={`rot-sizer-${word}`}
+                          aria-hidden="true"
+                          className="col-start-1 row-start-1 invisible pointer-events-none select-none font-display font-semibold text-[13px] sm:text-[14.5px] whitespace-nowrap"
+                        >
+                          {word}
+                        </span>
+                      ))}
+                      <AnimatePresence mode="wait" initial={false}>
+                        <motion.span
+                          key={`${lang}-${currentRotatingWord}`}
+                          initial={prefersReducedMotion ? false : { opacity: 0, y: 3 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={prefersReducedMotion ? undefined : { opacity: 0, y: -3 }}
+                          transition={{ duration: 0.24, ease: 'easeOut' }}
+                          className="col-start-1 row-start-1 font-display font-semibold text-[13px] sm:text-[14.5px] text-[#0369a1] dark:text-[#7dd3fc] whitespace-nowrap pointer-events-none tracking-tight"
+                        >
+                          {currentRotatingWord}
+                        </motion.span>
+                      </AnimatePresence>
+                    </span>
+                  </div>
                 </div>
 
                 <p className="text-[13.5px] sm:text-[15px] text-slate-600 dark:text-[#94a3b8] leading-relaxed">
@@ -684,13 +863,15 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               href={AHMED_CONFIG.socials.whatsapp}
               target="_blank"
               rel="noopener noreferrer"
-              className="group inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-xl bg-emerald-500/8 dark:bg-emerald-500/12 hover:bg-emerald-500/16 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 hover:border-emerald-500/50 text-xs font-semibold whitespace-nowrap transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              title="WhatsApp (+201022121573)"
+              aria-label={lang === 'ar' ? 'محادثة واتساب المباشرة' : 'Chat on WhatsApp'}
+              className="group inline-flex items-center gap-1.5 min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 rounded-xl bg-emerald-500/8 dark:bg-emerald-500/12 hover:bg-emerald-500/16 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 hover:border-emerald-500/50 text-xs font-semibold whitespace-nowrap transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
             >
               <WhatsAppLogo
                 size={13}
                 className="shrink-0 text-emerald-600 dark:text-emerald-400 transition-transform duration-150 group-hover:scale-105"
               />
-              <span>{lang === 'ar' ? 'واتساب' : 'WhatsApp'}</span>
+              <span>{lang === 'ar' ? 'واتساب مباشر' : 'WhatsApp'}</span>
             </a>
 
             {channelLinks.map((ch) => {
@@ -699,9 +880,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 <a
                   key={ch.label}
                   href={ch.href}
+                  title={ch.title}
+                  aria-label={ch.title}
                   target={ch.external ? '_blank' : undefined}
                   rel={ch.external ? 'noopener noreferrer' : undefined}
-                  className="group inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-xl bg-white dark:bg-[#141925] hover:bg-[#0284ff]/[0.06] dark:hover:bg-[#0284ff]/[0.1] text-slate-800 dark:text-slate-200 hover:text-[#0369a1] dark:hover:text-[#38bdf8] border border-slate-200 dark:border-white/12 hover:border-[#0284ff]/45 text-xs font-semibold whitespace-nowrap transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff]"
+                  className="group inline-flex items-center gap-1.5 min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 rounded-xl bg-white dark:bg-[#141925] hover:bg-[#0284ff]/[0.06] dark:hover:bg-[#0284ff]/[0.1] text-slate-800 dark:text-slate-200 hover:text-[#0369a1] dark:hover:text-[#38bdf8] border border-slate-200 dark:border-white/12 hover:border-[#0284ff]/45 text-xs font-semibold whitespace-nowrap transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff]"
                 >
                   <Icon
                     size={13}
@@ -718,7 +901,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               rel="noopener noreferrer"
               title="TikTok · @4thwallhq"
               aria-label="TikTok · @4thwallhq"
-              className="group inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-xl bg-white dark:bg-[#141925] hover:bg-[#0284ff]/[0.06] dark:hover:bg-[#0284ff]/[0.1] text-slate-800 dark:text-slate-200 hover:text-[#0369a1] dark:hover:text-[#38bdf8] border border-slate-200 dark:border-white/12 hover:border-[#0284ff]/45 text-xs font-semibold whitespace-nowrap transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff]"
+              className="group inline-flex items-center gap-1.5 min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 rounded-xl bg-white dark:bg-[#141925] hover:bg-[#0284ff]/[0.06] dark:hover:bg-[#0284ff]/[0.1] text-slate-800 dark:text-slate-200 hover:text-[#0369a1] dark:hover:text-[#38bdf8] border border-slate-200 dark:border-white/12 hover:border-[#0284ff]/45 text-xs font-semibold whitespace-nowrap transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff]"
             >
               <TikTokLogo
                 size={12}
@@ -733,7 +916,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               rel="noopener noreferrer"
               title="Instagram · @4thwallhq"
               aria-label="Instagram · @4thwallhq"
-              className="group inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-xl bg-white dark:bg-[#141925] hover:bg-[#0284ff]/[0.06] dark:hover:bg-[#0284ff]/[0.1] text-slate-800 dark:text-slate-200 hover:text-[#0369a1] dark:hover:text-[#38bdf8] border border-slate-200 dark:border-white/12 hover:border-[#0284ff]/45 text-xs font-semibold whitespace-nowrap transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff]"
+              className="group inline-flex items-center gap-1.5 min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 rounded-xl bg-white dark:bg-[#141925] hover:bg-[#0284ff]/[0.06] dark:hover:bg-[#0284ff]/[0.1] text-slate-800 dark:text-slate-200 hover:text-[#0369a1] dark:hover:text-[#38bdf8] border border-slate-200 dark:border-white/12 hover:border-[#0284ff]/45 text-xs font-semibold whitespace-nowrap transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff]"
             >
               <InstagramLogo
                 size={13}
@@ -749,7 +932,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 rel="noopener noreferrer"
                 title="Facebook"
                 aria-label="Facebook"
-                className="group inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-xl bg-white dark:bg-[#141925] hover:bg-[#0284ff]/[0.06] dark:hover:bg-[#0284ff]/[0.1] text-slate-800 dark:text-slate-200 hover:text-[#0369a1] dark:hover:text-[#38bdf8] border border-slate-200 dark:border-white/12 hover:border-[#0284ff]/45 text-xs font-semibold whitespace-nowrap transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff]"
+                className="group inline-flex items-center gap-1.5 min-h-[38px] sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 rounded-xl bg-white dark:bg-[#141925] hover:bg-[#0284ff]/[0.06] dark:hover:bg-[#0284ff]/[0.1] text-slate-800 dark:text-slate-200 hover:text-[#0369a1] dark:hover:text-[#38bdf8] border border-slate-200 dark:border-white/12 hover:border-[#0284ff]/45 text-xs font-semibold whitespace-nowrap transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff]"
               >
                 <FacebookLogo
                   size={13}

@@ -296,9 +296,10 @@ export const FEATURED_PROJECTS: Project[] = [
     links: {
       github: "https://github.com/ahmed-el-bialy/Revio",
       googlePlay: "https://play.google.com/store/apps/details?id=com.ahmed.revio&hl=en_US",
-      liveDemoUrl: "https://youtube.com/shorts/FsG1XUAbmDY?si=lvngji7Uz-EKRROJ",
-      releaseUrl: "https://github.com/ahmed-el-bialy/Revio/releases/tag/v1.0.0",
-      apkDownloadUrl: "https://github.com/ahmed-el-bialy/Revio/releases/download/v1.0.0/app-release.apk"
+      liveDemoUrl: "https://youtube.com/shorts/8pML8I7JsPk",
+      playlistUrl: "https://youtube.com/playlist?list=PLb61g0A7n4BA&si=mJum9Sq-ZU5ObnZ1",
+      releaseUrl: "https://github.com/ahmed-el-bialy/Revio/releases/tag/v2.2.0%2B6",
+      apkDownloadUrl: "https://github.com/ahmed-el-bialy/Revio/releases/download/v2.2.0%2B6/app-release.apk"
     },
     highlight: true,
     architecture: {

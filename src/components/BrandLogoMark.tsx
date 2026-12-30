@@ -29,7 +29,7 @@ interface ThemeInkAssets {
 }
 
 const STAMP_RES = 320;
-const IDLE_DELAY_MS = 3000;
+const IDLE_DELAY_MS = 1800;
 const ECHO_SETTLE_MS = 165;
 let cachedInkPromise: Promise<ThemeInkAssets> | null = null;
 
@@ -521,23 +521,25 @@ export const BrandLogoMark: React.FC<BrandLogoMarkProps> = ({
         </React.Fragment>
       ))}
 
-      {/* Stationary >3s Organic Breathing Sway Envelope + Velocity-Gated Smoked Echoes */}
+      {/* Stationary Organic Breathing Levitation Envelope + Velocity-Gated Smoked Echoes */}
       <motion.span
         animate={
           isIdle && !prefersReducedMotion
             ? {
-                x: [0, 6, 0, -6, 0],
-                y: [0, -5, 1.5, -4, 0],
-                rotate: [0, 3.2, 0, -3.2, 0],
-                scale: [1, 1.045, 0.99, 1.035, 1],
+                x: [0, 11, 2, -11, -2, 0],
+                y: [0, -10, -2, -9, 2, 0],
+                rotate: [0, 10, 2, -10, -2, 0],
+                rotateY: [0, 14, 0, -14, 0],
+                scale: [1, 1.09, 1.01, 1.08, 0.98, 1],
               }
-            : { x: 0, y: 0, rotate: 0, scale: 1 }
+            : { x: 0, y: 0, rotate: 0, rotateY: 0, scale: 1 }
         }
         transition={
           isIdle && !prefersReducedMotion
-            ? { duration: 6, repeat: Infinity, ease: 'easeInOut' }
-            : { duration: 0.38, ease: [0.16, 1, 0.3, 1] }
+            ? { duration: 4.2, repeat: Infinity, ease: 'easeInOut' }
+            : { duration: 0.36, ease: [0.16, 1, 0.3, 1] }
         }
+        style={{ transformPerspective: 480 }}
         className="relative z-10 w-full h-full flex items-center justify-center overflow-visible"
       >
         {activeSet ? (
@@ -562,16 +564,30 @@ export const BrandLogoMark: React.FC<BrandLogoMarkProps> = ({
               />
             </motion.span>
 
-            {/* Echo 1 (Near Smoked Slate Trail — distinct during pointer travel, 0 at rest) */}
+            {/* Echo 1 (Near Smoked Slate Trail — distinct during pointer travel + subtle idle breath) */}
             <motion.span
               aria-hidden="true"
-              style={{
-                x: e1X,
-                y: e1Y,
-                rotateZ: e1Rz,
-                scale: e1Scale,
-                opacity: e1Opacity,
-              }}
+              animate={
+                isIdle && !prefersReducedMotion
+                  ? { opacity: [0.06, 0.24, 0.08, 0.22, 0.06], x: [0, -4, 0, 4, 0], y: [0, 3, 0, 3, 0] }
+                  : { opacity: undefined, x: undefined, y: undefined }
+              }
+              transition={
+                isIdle && !prefersReducedMotion
+                  ? { duration: 4.2, repeat: Infinity, ease: 'easeInOut' }
+                  : undefined
+              }
+              style={
+                !isIdle
+                  ? {
+                      x: e1X,
+                      y: e1Y,
+                      rotateZ: e1Rz,
+                      scale: e1Scale,
+                      opacity: e1Opacity,
+                    }
+                  : undefined
+              }
               className="pointer-events-none absolute inset-0 flex items-center justify-center"
             >
               <img

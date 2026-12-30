@@ -1035,8 +1035,13 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
     } catch {
       return {
         features: [],
+        featureGroups: [],
         techPackages: [],
+        techStackRows: [],
         architectureNotes: [],
+        caseStudyHighlights: [],
+        roadmapItems: [],
+        knownLimitations: [],
         badges: [],
         screenshots: [],
       };
@@ -1116,6 +1121,7 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
     techTagObjects: ReturnType<typeof extractRepoTechTags>;
     displayDescription: string;
     displayFeatures: string[];
+    featureItemCount: number;
     displayTechStack: string[];
     apkHref: string;
     githubRepoUrl: string;
@@ -1275,6 +1281,11 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
               ])
             ).slice(0, 10);
 
+      const featureItemCount =
+        parsedReadmeData.featureGroups.length >= 2
+          ? parsedReadmeData.featureGroups.reduce((acc, g) => acc + g.items.length, 0)
+          : displayFeatures.length;
+
       const displayTechStack = Array.from(
         new Set([
           ...(Array.isArray(safeProject.technologies) ? safeProject.technologies : []),
@@ -1411,7 +1422,7 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
           {
             id: 'specs',
             label: lang === 'ar' ? 'المميزات والتقنيات' : 'Features & Stack',
-            count: displayFeatures.length,
+            count: featureItemCount,
           },
           {
             id: 'covers',
@@ -1456,6 +1467,7 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
         techTagObjects,
         displayDescription,
         displayFeatures,
+        featureItemCount,
         displayTechStack,
         apkHref,
         githubRepoUrl,
@@ -1514,6 +1526,7 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
       techTagObjects,
       displayDescription,
       displayFeatures,
+      featureItemCount,
       displayTechStack,
       apkHref,
       githubRepoUrl,
@@ -1951,7 +1964,7 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
                         className="btn-kinetic inline-flex items-center gap-1.5 px-4 py-2 min-h-[42px] sm:min-h-[38px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs whitespace-nowrap"
                       >
                         <PackageCheck size={14} />
-                        <span>Google Play</span>
+                        <span>{lang === 'ar' ? 'متجر Google Play' : 'Google Play Store'}</span>
                         <ArrowUpRight size={13} />
                       </a>
                     )}
@@ -2019,7 +2032,7 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
                       className="btn-kinetic inline-flex items-center gap-1.5 px-4 py-2 min-h-[42px] sm:min-h-[38px] rounded-xl bg-slate-100/85 dark:bg-white/[0.06] hover:bg-slate-200/85 dark:hover:bg-white/[0.12] text-slate-800 dark:text-white border border-slate-200/80 dark:border-white/10 font-semibold text-xs whitespace-nowrap"
                     >
                       <Github size={14} />
-                      <span>GitHub</span>
+                      <span>{lang === 'ar' ? 'مستودع GitHub' : 'GitHub Repository'}</span>
                       <ExternalLink size={12} />
                     </a>
 
@@ -2029,7 +2042,7 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
                       className="btn-kinetic inline-flex items-center gap-1.5 px-4 py-2 min-h-[42px] sm:min-h-[38px] rounded-xl bg-[#0284ff]/10 hover:bg-[#0284ff] text-[#0369a1] dark:text-[#38bdf8] hover:text-white border border-[#0284ff]/25 font-bold text-xs whitespace-nowrap cursor-pointer"
                     >
                       <Smartphone size={14} />
-                      <span>{lang === 'ar' ? 'مسرح الهاتف والفيديو' : 'Open Demo Stage'}</span>
+                      <span>{lang === 'ar' ? 'مسرح الهاتف والفيديو' : 'Interactive Demo Stage'}</span>
                     </button>
                   </div>
                 </div>
@@ -2203,7 +2216,7 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
                     </span>
                   </h4>
                   <span className="text-[11px] font-mono text-slate-600 dark:text-slate-400 tabular-nums">
-                    {displayFeatures.length} items
+                    {featureItemCount} items
                   </span>
                 </div>
 
@@ -2216,9 +2229,11 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
                           href={badge.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-3 py-1 rounded-lg bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-mono font-semibold text-slate-700 dark:text-[#7DD3FC] hover:border-[#0284ff]/50 transition-colors"
+                          title={badge.href}
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-mono font-semibold text-slate-700 dark:text-[#7DD3FC] hover:border-[#0284ff]/50 transition-colors"
                         >
-                          {badge.label}
+                          <span>{badge.label}</span>
+                          <ExternalLink size={11} className="opacity-70 shrink-0" />
                         </a>
                       ) : (
                         <span
@@ -2232,22 +2247,56 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-7 gap-y-0.5">
-                  {displayFeatures.map((feat, idx) => (
-                    <div
-                      key={idx}
-                      className="py-2.5 border-b border-slate-100 dark:border-white/6 flex items-start gap-2.5"
-                    >
-                      <CheckCircle2
-                        size={15}
-                        className="text-emerald-500 shrink-0 mt-0.5"
-                      />
-                      <span className="text-xs sm:text-[13px] text-slate-700 dark:text-slate-200 leading-relaxed">
-                        {feat}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                {parsedReadmeData.featureGroups.length >= 2 ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {parsedReadmeData.featureGroups.map((group) => (
+                      <div
+                        key={group.title}
+                        className="rounded-2xl border border-slate-200/80 dark:border-white/10 bg-slate-50/60 dark:bg-white/[0.02] p-4 space-y-2.5"
+                      >
+                        <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-200/70 dark:border-white/[0.07]">
+                          <h5 className="font-display text-sm font-bold text-slate-900 dark:text-white">
+                            {group.title}
+                          </h5>
+                          <span className="font-mono text-[10.5px] text-slate-500 dark:text-slate-400 tabular-nums">
+                            {group.items.length}
+                          </span>
+                        </div>
+                        <ul className="space-y-1.5">
+                          {group.items.map((feat, fIdx) => (
+                            <li
+                              key={`${group.title}-${fIdx}`}
+                              className="flex items-start gap-2 text-xs sm:text-[12.5px] text-slate-700 dark:text-slate-200 leading-relaxed"
+                            >
+                              <CheckCircle2
+                                size={13}
+                                className="text-emerald-500 shrink-0 mt-0.5"
+                              />
+                              <span>{feat}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-7 gap-y-0.5">
+                    {displayFeatures.map((feat, idx) => (
+                      <div
+                        key={idx}
+                        className="py-2.5 border-b border-slate-100 dark:border-white/6 flex items-start gap-2.5"
+                      >
+                        <CheckCircle2
+                          size={15}
+                          className="text-emerald-500 shrink-0 mt-0.5"
+                        />
+                        <span className="text-xs sm:text-[13px] text-slate-700 dark:text-slate-200 leading-relaxed">
+                          {feat}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 <div className="space-y-3 pt-2">
                   <h5 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
@@ -2261,14 +2310,94 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
 
                   <div className="flex flex-wrap gap-2">
                     {displayTechStack.map((tech) => (
-                      <span
+                      <TechIconBadge
                         key={tech}
-                        className="px-2.5 py-1 rounded-lg bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/8 text-xs font-mono font-medium text-slate-700 dark:text-[#7DD3FC]"
-                      >
-                        {tech}
-                      </span>
+                        label={tech}
+                        className="border-slate-200/80 dark:border-white/10 text-slate-800 dark:text-slate-200"
+                      />
                     ))}
                   </div>
+
+                  {parsedReadmeData.techStackRows && parsedReadmeData.techStackRows.length >= 2 && (
+                    <div className="mt-3 overflow-hidden rounded-xl border border-slate-200/85 dark:border-white/10 bg-slate-50/60 dark:bg-white/[0.02]">
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-start text-xs">
+                          <thead>
+                            <tr className="border-b border-slate-200/80 dark:border-white/10 bg-slate-100/80 dark:bg-white/[0.03] text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                              <th className="py-2 px-3 text-start font-semibold">
+                                {lang === 'ar' ? 'المكون' : 'Component'}
+                              </th>
+                              <th className="py-2 px-3 text-start font-semibold">
+                                {lang === 'ar' ? 'التقنية / الحزمة' : 'Technology'}
+                              </th>
+                              <th className="py-2 px-3 text-start font-semibold">
+                                {lang === 'ar' ? 'الدور الهندسي' : 'Purpose'}
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-200/60 dark:divide-white/[0.06]">
+                            {parsedReadmeData.techStackRows.slice(0, 10).map((row, rIdx) => (
+                              <tr key={`${row.technology}-${rIdx}`} className="hover:bg-white/60 dark:hover:bg-white/[0.02]">
+                                <td className="py-2 px-3 font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                                  {row.category || row.version || (lang === 'ar' ? 'أساسي' : 'Core')}
+                                </td>
+                                <td className="py-2 px-3 font-mono font-semibold text-[#0369a1] dark:text-[#38bdf8] whitespace-nowrap">
+                                  {row.technology}
+                                </td>
+                                <td className="py-2 px-3 text-slate-600 dark:text-slate-300 leading-relaxed">
+                                  {row.purpose || '—'}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+                  {(parsedReadmeData.roadmapItems.length > 0 ||
+                    parsedReadmeData.knownLimitations.length > 0) && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3">
+                      {parsedReadmeData.roadmapItems.length > 0 && (
+                        <div className="rounded-2xl border border-slate-200/80 dark:border-white/10 bg-slate-50/60 dark:bg-white/[0.02] p-4 space-y-2.5">
+                          <h5 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                            <Layers size={14} className="text-[#0369a1] dark:text-[#38bdf8]" />
+                            <span>{lang === 'ar' ? 'خارطة الطريق والتطوير القادم' : 'Product Roadmap'}</span>
+                          </h5>
+                          <ul className="space-y-1.5">
+                            {parsedReadmeData.roadmapItems.map((item, idx) => (
+                              <li
+                                key={`roadmap-${idx}`}
+                                className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300 leading-relaxed"
+                              >
+                                <span className="text-[#0284ff] font-mono mt-0.5">→</span>
+                                <span>{item}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {parsedReadmeData.knownLimitations.length > 0 && (
+                        <div className="rounded-2xl border border-slate-200/80 dark:border-white/10 bg-slate-50/60 dark:bg-white/[0.02] p-4 space-y-2.5">
+                          <h5 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                            <AlertTriangle size={14} className="text-amber-500" />
+                            <span>{lang === 'ar' ? 'القيود الحالية والملاحظات الهندسية' : 'Known Limitations & Engineering Notes'}</span>
+                          </h5>
+                          <ul className="space-y-1.5">
+                            {parsedReadmeData.knownLimitations.map((item, idx) => (
+                              <li
+                                key={`limit-${idx}`}
+                                className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300 leading-relaxed"
+                              >
+                                <span className="text-amber-500 font-mono mt-0.5">·</span>
+                                <span>{item}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </section>
 
@@ -2594,7 +2723,9 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
                   githubRepoUrl={githubRepoUrl}
                   techStack={displayTechStack}
                   architectureNotes={parsedReadmeData.architectureNotes}
+                  caseStudyHighlights={hasAnyStudyCase ? parsedReadmeData.caseStudyHighlights : []}
                   folderTree={parsedReadmeData.folderTree}
+                  dataFlowDiagram={parsedReadmeData.dataFlowDiagram}
                   releaseInfo={releaseInfo}
                   realApkSizeLabel={realApkSizeLabel}
                 />
@@ -2620,35 +2751,33 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    {/* Study Case vs Full README Switcher */}
-                    {hasAnyStudyCase && rawReadme.trim().length > 0 && (
-                      <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#0f1117] p-1 rounded-xl border border-slate-200 dark:border-white/10">
-                        <button
-                          type="button"
-                          onClick={() => setStudyOrReadmeTab('casestudy')}
-                          className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-lg cursor-pointer transition-colors ${
-                            studyOrReadmeTab === 'casestudy'
-                              ? 'bg-[#0284ff] text-white shadow-xs'
-                              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                          }`}
-                        >
-                          <BookOpen size={12.5} />
-                          <span>{lang === 'ar' ? 'دراسة الحالة' : 'Study Case'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setStudyOrReadmeTab('readme')}
-                          className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-lg cursor-pointer transition-colors ${
-                            studyOrReadmeTab === 'readme'
-                              ? 'bg-[#0284ff] text-white shadow-xs'
-                              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                          }`}
-                        >
-                          <FileText size={12.5} />
-                          <span>README.md</span>
-                        </button>
-                      </div>
-                    )}
+                    {/* Dedicated Study Case vs Full README Switcher — always separated */}
+                    <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#0f1117] p-1 rounded-xl border border-slate-200 dark:border-white/10">
+                      <button
+                        type="button"
+                        onClick={() => setStudyOrReadmeTab('casestudy')}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 sm:py-1 text-xs font-bold rounded-lg cursor-pointer transition-colors ${
+                          studyOrReadmeTab === 'casestudy'
+                            ? 'bg-[#0284ff] text-white shadow-xs'
+                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                        }`}
+                      >
+                        <BookOpen size={12.5} />
+                        <span>{lang === 'ar' ? 'دراسة الحالة' : 'Study Case'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setStudyOrReadmeTab('readme')}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 sm:py-1 text-xs font-bold rounded-lg cursor-pointer transition-colors ${
+                          studyOrReadmeTab === 'readme'
+                            ? 'bg-[#0284ff] text-white shadow-xs'
+                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                        }`}
+                      >
+                        <FileText size={12.5} />
+                        <span>README.md</span>
+                      </button>
+                    </div>
 
                     {/* Language Switcher for Study Case */}
                     {studyOrReadmeTab === 'casestudy' &&
@@ -2699,31 +2828,42 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
                       pacing="entry"
                       label={
                         lang === 'ar'
-                          ? 'جارٍ استخراج وتنظيم دراسة الحالة وملف README...'
-                          : 'Extracting & organizing study case and README...'
+                          ? 'جارٍ التحقق من دراسة الحالة وملف README...'
+                          : 'Checking live Case Study & README documentation...'
                       }
                     />
                   </div>
-                ) : studyOrReadmeTab === 'readme' && rawReadme.trim().length > 0 ? (
-                  <div className="pt-1">
-                    <ReadmeDocumentView
-                      rawMarkdown={rawReadme}
-                      repoName={safeRepoName}
-                      branch={defaultBranch}
-                      onImageClick={(clickedUrl) => {
-                        if (!clickedUrl || typeof clickedUrl !== 'string') return;
-                        const matchedIdx = safeScreenshots.indexOf(clickedUrl);
-                        if (matchedIdx >= 0) {
-                          setAdHocLightboxUrl(null);
-                          setActiveScreenIndex(matchedIdx);
-                        } else {
-                          setAdHocLightboxUrl(clickedUrl);
-                        }
-                        setLightboxMediaType('screen');
-                        setLightboxOpen(true);
-                      }}
-                    />
-                  </div>
+                ) : studyOrReadmeTab === 'readme' ? (
+                  rawReadme.trim().length > 0 ? (
+                    <div className="pt-1">
+                      <ReadmeDocumentView
+                        rawMarkdown={rawReadme}
+                        repoName={safeRepoName}
+                        branch={defaultBranch}
+                        onImageClick={(clickedUrl) => {
+                          if (!clickedUrl || typeof clickedUrl !== 'string') return;
+                          const matchedIdx = safeScreenshots.indexOf(clickedUrl);
+                          if (matchedIdx >= 0) {
+                            setAdHocLightboxUrl(null);
+                            setActiveScreenIndex(matchedIdx);
+                          } else {
+                            setAdHocLightboxUrl(clickedUrl);
+                          }
+                          setLightboxMediaType('screen');
+                          setLightboxOpen(true);
+                        }}
+                      />
+                    </div>
+                  ) : (
+                    <div className="py-10 px-6 rounded-2xl border border-dashed border-slate-300/80 dark:border-white/12 text-center space-y-2.5">
+                      <FileText size={28} className="mx-auto text-slate-400 dark:text-slate-500" />
+                      <h5 className="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-200">
+                        {lang === 'ar'
+                          ? 'لا يوجد ملف README.md متاح حالياً'
+                          : 'No README.md content available yet'}
+                      </h5>
+                    </div>
+                  )
                 ) : hasAnyStudyCase && activeStudyCaseMarkdown ? (
                   <div className="pt-1">
                     <CaseStudyStructuredView
@@ -2750,52 +2890,38 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
                       }}
                     />
                   </div>
-                ) : rawReadme.trim().length > 0 ? (
-                  <div className="pt-1 space-y-4">
-                    <div className="rounded-xl bg-[#0284ff]/8 border border-[#0284ff]/20 px-4 py-2.5 text-xs text-slate-700 dark:text-slate-300 flex flex-wrap items-center justify-between gap-2">
-                      <span>
-                        {lang === 'ar'
-                          ? 'يتم عرض ملف README.md الكامل لهذا المستودع تلقائياً بتصميم التوثيق الزجاجي.'
-                          : 'Displaying the repository’s full README.md documentation automatically.'}
-                      </span>
-                      <span className="font-mono text-[11px] text-[#0369a1] dark:text-[#38bdf8]">
-                        README.md
-                      </span>
-                    </div>
-                    <ReadmeDocumentView
-                      rawMarkdown={rawReadme}
-                      repoName={safeRepoName}
-                      branch={defaultBranch}
-                      onImageClick={(clickedUrl) => {
-                        if (!clickedUrl || typeof clickedUrl !== 'string') return;
-                        const matchedIdx = safeScreenshots.indexOf(clickedUrl);
-                        if (matchedIdx >= 0) {
-                          setAdHocLightboxUrl(null);
-                          setActiveScreenIndex(matchedIdx);
-                        } else {
-                          setAdHocLightboxUrl(clickedUrl);
-                        }
-                        setLightboxMediaType('screen');
-                        setLightboxOpen(true);
-                      }}
-                    />
-                  </div>
                 ) : (
-                  <div className="py-10 px-6 rounded-2xl border border-dashed border-slate-300/80 dark:border-white/12 text-center space-y-2.5">
+                  <div className="py-10 px-6 rounded-2xl border border-dashed border-slate-300/80 dark:border-white/12 bg-slate-50/50 dark:bg-white/[0.015] text-center space-y-3">
                     <FileCode
                       size={28}
                       className="mx-auto text-slate-400 dark:text-slate-500"
                     />
-                    <h5 className="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-200">
-                      {lang === 'ar'
-                        ? 'لا توجد دراسة حالة لهذا المشروع حالياً'
-                        : 'There is no study case for now'}
-                    </h5>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
-                      {lang === 'ar'
-                        ? 'بمجرد إضافة قسم دراسة الحالة داخل README.md أو ملف CASE_STUDY.md / CASE_STUDY_AR.md في جذر المستودع سيتم استخراجه وعرضه هنا تلقائياً.'
-                        : 'When a Case Study section is added to README.md or CASE_STUDY.md / CASE_STUDY_AR.md is added to this repository root, it will load here automatically.'}
-                    </p>
+                    <div className="space-y-1.5">
+                      <h5 className="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-200">
+                        {lang === 'ar'
+                          ? 'لا توجد دراسة حالة لهذا المشروع حالياً'
+                          : 'No Case Study Available Yet'}
+                      </h5>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
+                        {lang === 'ar'
+                          ? 'لم يتم رفع دراسة حالة مستقلة (CASE_STUDY.md / CASE_STUDY_AR.md) أو قسم ## Case Study صريح لهذا المستودع بعد. يمكنك تصفح توثيق README.md من التبويب المجاور.'
+                          : 'This repository does not have an uploaded CASE_STUDY.md / CASE_STUDY_AR.md file or explicit ## Case Study section yet. Switch to the README.md tab for repository documentation.'}
+                      </p>
+                    </div>
+                    {rawReadme.trim().length > 0 && (
+                      <div className="pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setStudyOrReadmeTab('readme')}
+                          className="btn-kinetic inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0284ff]/10 hover:bg-[#0284ff] text-[#0369a1] dark:text-[#38bdf8] hover:text-white border border-[#0284ff]/30 text-xs font-bold transition-colors cursor-pointer"
+                        >
+                          <FileText size={13} />
+                          <span>
+                            {lang === 'ar' ? 'عرض ملف README.md' : 'View README.md Documentation'}
+                          </span>
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </section>

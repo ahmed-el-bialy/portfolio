@@ -394,11 +394,11 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({
               {/* Executive Masthead Card */}
               <div className="card-shimmer overflow-hidden p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-slate-50 via-white to-blue-50/40 dark:from-[#141926] dark:via-[#111520] dark:to-[#0c1018] border border-slate-200/90 dark:border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-start sm:items-center gap-4">
-                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl p-[2px] bg-gradient-to-br from-[#0284ff] via-[#00C7FF] to-emerald-400 shrink-0 shadow-md">
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full p-[2px] bg-gradient-to-b from-[#38bdf8]/70 via-[#0284ff]/40 to-transparent shrink-0 shadow-md ring-1 ring-[#38bdf8]/25">
                     <img
-                      src={profile.avatarUrl}
+                      src={AHMED_CONFIG.avatarLocal || profile.avatarUrl}
                       alt={profile.name}
-                      className="w-full h-full rounded-[14px] object-cover bg-slate-950"
+                      className="w-full h-full rounded-full object-cover object-center bg-[#0f1117]"
                     />
                   </div>
                   <div>
@@ -423,7 +423,7 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({
                 <div className="flex flex-wrap sm:grid sm:grid-cols-2 gap-2.5 shrink-0">
                   <div className="px-3.5 py-2 rounded-xl bg-white dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10 text-center">
                     <div className="font-display text-base font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">
-                      {playStats?.downloads || '40+'} {playStats?.rating ? `· ★${playStats.rating}` : ''}
+                      {playStats?.downloads || '43+'} {playStats?.rating ? `· ★${playStats.rating}` : ''}
                     </div>
                     <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                       Revio on Google Play

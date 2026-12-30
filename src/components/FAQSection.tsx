@@ -10,7 +10,7 @@ export const FAQSection: React.FC = () => {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
   const { data: playStats } = usePlayStoreAppStats('com.ahmed.revio');
 
-  const downloadsText = playStats?.downloads || '40+';
+  const downloadsText = playStats?.downloads || '43+';
   const ratingClauseEn = playStats?.rating ? ` and ★ ${playStats.rating} rating` : '';
   const ratingClauseAr = playStats?.rating ? ` وتقييم ★ ${playStats.rating}` : '';
 

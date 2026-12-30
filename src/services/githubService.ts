@@ -90,7 +90,8 @@ export const getLanguageColor = (lang: string | null): string => {
 // Known verified fallback mappings (supplemented dynamically by live README parsing)
 const KNOWN_REPO_MEDIA: Record<string, { liveDemoUrl?: string; playlistUrl?: string; playStore?: string }> = {
   Revio: {
-    liveDemoUrl: "https://youtube.com/shorts/FsG1XUAbmDY?si=lvngji7Uz-EKRROJ",
+    liveDemoUrl: "https://youtube.com/shorts/8pML8I7JsPk",
+    playlistUrl: "https://youtube.com/playlist?list=PLb61g0A7n4BA&si=mJum9Sq-ZU5ObnZ1",
     playStore: "https://play.google.com/store/apps/details?id=com.ahmed.revio&hl=en_US"
   },
   Movura: {
@@ -141,10 +142,11 @@ export const AHMED_DEFAULT_REPOS: GitHubRepo[] = [
     size: 5400,
     default_branch: "main",
     coverImageUrl: "https://raw.githubusercontent.com/ahmed-el-bialy/Revio/main/screenshots/covers/cover.png",
-    liveDemoUrl: "https://youtube.com/shorts/FsG1XUAbmDY?si=lvngji7Uz-EKRROJ",
+    liveDemoUrl: "https://youtube.com/shorts/8pML8I7JsPk",
+    playlistUrl: "https://youtube.com/playlist?list=PLb61g0A7n4BA&si=mJum9Sq-ZU5ObnZ1",
     googlePlayUrl: "https://play.google.com/store/apps/details?id=com.ahmed.revio&hl=en_US",
-    apkDownloadUrl: "https://github.com/ahmed-el-bialy/Revio/releases/download/v1.0.0/app-release.apk",
-    releaseUrl: "https://github.com/ahmed-el-bialy/Revio/releases/tag/v1.0.0"
+    apkDownloadUrl: "https://github.com/ahmed-el-bialy/Revio/releases/download/v2.2.0%2B6/app-release.apk",
+    releaseUrl: "https://github.com/ahmed-el-bialy/Revio/releases/tag/v2.2.0%2B6"
   },
   {
     id: 2,
@@ -1814,15 +1816,13 @@ function splitBilingualCaseStudyMarkdown(raw: string): RepoCaseStudyData {
   return arDoc.length > enDoc.length ? { en: null, ar: clean } : { en: clean, ar: null };
 }
 
-function extractEmbeddedCaseStudyFromReadme(rawReadme?: string): string | null {
+export function extractEmbeddedCaseStudyFromReadme(rawReadme?: string): string | null {
   if (typeof rawReadme !== 'string' || rawReadme.trim().length < 40) return null;
   const normalizedReadme = rawReadme.replace(/\r\n/g, '\n');
   const lines = normalizedReadme.split('\n');
 
   const explicitCaseStudyHeadingRegex =
-    /^#{1,4}\s+.*(?:case\s*study|study\s*case|problem\s*(?:&|and)\s*solution|engineering\s*challenges?|challenges?\s*(?:&|and)\s*solutions?|دراسة\s*الحالة|المشكلة\s*والحل|التحدي\s*والحل)/i;
-  const architecturalHeadingRegex =
-    /^#{1,4}\s+.*(?:overview|problem|challenge|solution|architecture|results|impact|performance|key\s*features?|lessons|workflow|نظرة\s*عامة|المشكلة|التحدي|الحل|المعمارية|النتائج|الأداء|المميزات)/i;
+    /^#{1,4}\s+.*(?:case\s*study|study\s*case|دراسة\s*(?:ال)?حالة)/i;
   const stopFooterHeadingRegex =
     /^#{1,2}\s+.*(?:license|contributing|acknowledg|credits|author|contact|get\s*in\s*touch|connect\s*with\s*me|support|الرخصة|التواصل|المساهمة)/i;
 
@@ -1867,18 +1867,12 @@ function extractEmbeddedCaseStudyFromReadme(rawReadme?: string): string | null {
     return explicitBlock;
   }
 
-  // Fallback: README without an explicit "Case Study" title — extract structured engineering sections seamlessly
-  const structuralHeadingsCount = lines.filter((l) => architecturalHeadingRegex.test(l.trim())).length;
-  if (structuralHeadingsCount >= 2 || normalizedReadme.trim().length >= 220) {
-    return normalizedReadme.trim();
-  }
-
   return null;
 }
 
 /**
- * Fetches live CASE_STUDY / STUDY_CASE markdown across ALL repository folders via recursive Git tree,
- * expanded filename & Arabic conventions, /api/study-case fallback, and resilient README extraction.
+ * Fetches live CASE_STUDY / STUDY_CASE markdown across repository folders via Git tree,
+ * /api/study-case, and explicit ## Case Study headings in README (never faking a Study Case).
  */
 export async function fetchRepoCaseStudies(
   repoName: string,
@@ -1889,7 +1883,7 @@ export async function fetchRepoCaseStudies(
 ): Promise<RepoCaseStudyData> {
   if (!repoName) return { en: null, ar: null };
   const cleanRepo = repoName.trim();
-  const cacheKey = `gh_casestudy_v4_${username}_${cleanRepo}`;
+  const cacheKey = `gh_casestudy_v5_${username}_${cleanRepo}`;
 
   if (!forceRefresh && typeof window !== 'undefined') {
     try {
@@ -2029,7 +2023,7 @@ export async function fetchRepoCaseStudies(
           fetchedRemoteEn = fetchedEn;
           fetchedRemoteAr =
             fetchedAr ||
-            (fetchedReadmeAr ? extractEmbeddedCaseStudyFromReadme(fetchedReadmeAr) || fetchedReadmeAr : null);
+            (fetchedReadmeAr ? extractEmbeddedCaseStudyFromReadme(fetchedReadmeAr) : null);
         }
       } catch {}
 
@@ -2284,7 +2278,7 @@ export async function fetchRepoLiveMetadata(
   forceRefresh: boolean = false
 ): Promise<RepoLiveMetadata> {
   const cleanName = repoName.trim();
-  const cacheKey = `live_media_v6_${username}_${cleanName}`;
+  const cacheKey = `live_media_v7_${username}_${cleanName}`;
 
   if (!forceRefresh && typeof window !== 'undefined') {
     try {
@@ -2394,7 +2388,7 @@ export function getCachedConsolidatedPortfolio(
   if (typeof window === 'undefined') return undefined;
   const cleanUsername = username.trim() || 'ahmed-el-bialy';
   try {
-    const raw = localStorage.getItem(`ahmed_consolidated_gh_v6_${cleanUsername}`);
+    const raw = localStorage.getItem(`ahmed_consolidated_gh_v7_${cleanUsername}`);
     if (!raw) return undefined;
     const parsed = JSON.parse(raw);
     if (parsed?.data?.repos) return parsed.data;

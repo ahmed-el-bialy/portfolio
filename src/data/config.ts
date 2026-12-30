@@ -50,7 +50,8 @@ export const AHMED_CONFIG = {
     },
     period: 'Oct 2023 – Jun 2027',
   },
-  avatarLocal: '/profile-avatar.jpg',
+  avatarLocal: '/assets/aistudio/suit-portrait-crisp.jpg',
+  illustratedAvatarLocal: '/assets/aistudio/pro-portrait-crisp.webp',
   socials: {
     github: 'https://github.com/ahmed-el-bialy',
     linkedin: 'https://www.linkedin.com/in/ahmedel-bialy/',

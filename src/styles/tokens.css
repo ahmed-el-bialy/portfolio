@@ -233,6 +233,23 @@ html.light,
   transform: scaleX(-1);
 }
 
+/* Smooth GPU-safe pulsing gradient halo for Open to Work badge */
+@keyframes openWorkPulseGlow {
+  0%, 100% {
+    opacity: 0.42;
+    transform: scale(0.985);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.035);
+  }
+}
+
+.open-work-glow-halo {
+  animation: openWorkPulseGlow 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .reveal,
@@ -243,6 +260,11 @@ html.light,
   .reveal,
   .stagger-reveal > * {
     opacity: 1 !important;
+    transform: none !important;
+  }
+  .open-work-glow-halo {
+    animation: none !important;
+    opacity: 0.55 !important;
     transform: none !important;
   }
   .cta-primary,

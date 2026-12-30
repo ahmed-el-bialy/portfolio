@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { GraduationCap, Globe, Sparkles, ArrowRight, Compass, HeartHandshake, Lightbulb } from 'lucide-react';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { GraduationCap, Globe, Sparkles, ArrowRight, Compass, HeartHandshake, Lightbulb, Repeat2 } from 'lucide-react';
 import { AHMED_CONFIG } from '../data/config';
 import { LANGUAGES_DATA, EDUCATION_DATA, AHMED_PROFILE } from '../data/portfolioData';
 import { BrandLogoMark } from './BrandLogoMark';
@@ -18,45 +19,116 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
   onExploreExperience,
 }) => {
   const { lang, dir } = useLanguage();
+  const prefersReducedMotion = useReducedMotion();
   const aboutFieldRef = useRef<HTMLElement>(null);
   const [tapCount, setTapCount] = useState(0);
   const [eggTriggered, setEggTriggered] = useState(false);
+  const [isPortraitFlipped, setIsPortraitFlipped] = useState(false);
+  const [beatPulses, setBeatPulses] = useState<number[]>([]);
   const [avatarFailedRemote, setAvatarFailedRemote] = useState(false);
   const eggTimerRef = useRef<number | null>(null);
+  const confettiTimersRef = useRef<number[]>([]);
+  const illustratedAvatarSrc = AHMED_CONFIG.illustratedAvatarLocal;
   const resolvedAvatarSrc =
     !avatarFailedRemote
-      ? avatarUrl || AHMED_PROFILE.avatarUrl
-      : AHMED_PROFILE.avatarLocalUrl || AHMED_PROFILE.avatarUrl;
+      ? AHMED_CONFIG.avatarLocal || avatarUrl || AHMED_PROFILE.avatarUrl
+      : avatarUrl || AHMED_PROFILE.avatarLocalUrl || AHMED_PROFILE.avatarUrl;
 
   useEffect(() => {
     return () => {
       if (eggTimerRef.current) {
         window.clearTimeout(eggTimerRef.current);
       }
+      confettiTimersRef.current.forEach((t) => window.clearTimeout(t));
+      confettiTimersRef.current = [];
     };
   }, []);
 
   const handleAvatarEasterEgg = async () => {
+    if (!prefersReducedMotion) {
+      const pulseId = Date.now() + Math.random();
+      setBeatPulses((prev) => [...prev.slice(-3), pulseId]);
+      confettiTimersRef.current.push(
+        window.setTimeout(() => {
+          setBeatPulses((prev) => prev.filter((id) => id !== pulseId));
+        }, 900)
+      );
+    }
+
+    setIsPortraitFlipped((prev) => !prev);
+
     const next = tapCount + 1;
     setTapCount(next);
-    if (next >= 5) {
+    if (next >= 3) {
+      setIsPortraitFlipped(true);
       setTapCount(0);
       setEggTriggered(true);
+      confettiTimersRef.current.forEach((t) => window.clearTimeout(t));
+      confettiTimersRef.current = [];
+
       try {
         const { default: confetti } = await import('canvas-confetti');
+        const palette = ['#0284ff', '#38bdf8', '#10B981', '#F59E0B', '#ffffff'];
+
+        // Wave 1: Full-viewport center & side launch
         confetti({
-          particleCount: 90,
-          spread: 70,
-          origin: { y: 0.65 },
-          colors: ['#0284ff', '#38bdf8', '#10B981'],
+          particleCount: 110,
+          spread: 115,
+          startVelocity: 46,
+          scalar: 1.05,
+          origin: { x: 0.5, y: 0.25 },
+          colors: palette,
+          zIndex: 9999,
         });
+        confetti({
+          particleCount: 65,
+          angle: 60,
+          spread: 75,
+          startVelocity: 50,
+          origin: { x: 0.08, y: 0.55 },
+          colors: palette,
+          zIndex: 9999,
+        });
+        confetti({
+          particleCount: 65,
+          angle: 120,
+          spread: 75,
+          startVelocity: 50,
+          origin: { x: 0.92, y: 0.55 },
+          colors: palette,
+          zIndex: 9999,
+        });
+
+        // Wave 2: Delayed top-screen cascading celebration shower
+        confettiTimersRef.current.push(
+          window.setTimeout(() => {
+            confetti({
+              particleCount: 95,
+              spread: 140,
+              startVelocity: 38,
+              gravity: 0.85,
+              origin: { x: 0.35, y: 0.12 },
+              colors: palette,
+              zIndex: 9999,
+            });
+            confetti({
+              particleCount: 95,
+              spread: 140,
+              startVelocity: 38,
+              gravity: 0.85,
+              origin: { x: 0.65, y: 0.12 },
+              colors: palette,
+              zIndex: 9999,
+            });
+          }, 260)
+        );
       } catch {
         // Ignore if confetti fails to load
       }
       if (eggTimerRef.current) {
         window.clearTimeout(eggTimerRef.current);
       }
-      eggTimerRef.current = window.setTimeout(() => setEggTriggered(false), 3500);
+      eggTimerRef.current = window.setTimeout(() => setEggTriggered(false), 4500);
     }
   };
 
@@ -126,43 +198,137 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
           {/* 1. Headshot + Side-by-Side Brand Logo & Display Name */}
           <div className="lg:col-span-5 flex items-center gap-3.5 sm:gap-4 min-w-0">
-            <div className="shrink-0">
+            <div className="shrink-0 flex flex-col items-center gap-1.5">
+              <div className="relative flex items-center justify-center">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-3 rounded-full bg-[radial-gradient(circle,rgba(2,132,255,0.22)_0%,transparent_72%)] blur-md"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-2 rounded-full border border-[#0284ff]/20 dark:border-[#38bdf8]/25"
+                />
+                <AnimatePresence>
+                  {beatPulses.map((pulseId) => (
+                    <React.Fragment key={pulseId}>
+                      <motion.span
+                        aria-hidden="true"
+                        initial={{ scale: 0.96, opacity: 0.78 }}
+                        animate={{ scale: [0.96, 1.07, 1.15], opacity: [0.78, 0.4, 0] }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.68, ease: [0.16, 1, 0.3, 1] }}
+                        className="pointer-events-none absolute -inset-2 rounded-full border-[1.5px] border-[#0284ff]/75 dark:border-[#38bdf8]/75"
+                      />
+                      <motion.span
+                        aria-hidden="true"
+                        initial={{ scale: 0.94, opacity: 0.62 }}
+                        animate={{ scale: [0.94, 1.04, 1.11], opacity: [0.62, 0.28, 0] }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.76, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
+                        className="pointer-events-none absolute -inset-1.5 rounded-full border border-emerald-400/50"
+                      />
+                    </React.Fragment>
+                  ))}
+                </AnimatePresence>
+                <button
+                  type="button"
+                  onClick={handleAvatarEasterEgg}
+                  aria-pressed={isPortraitFlipped}
+                  className="group relative w-[88px] h-[88px] sm:w-[108px] sm:h-[108px] rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff] active:scale-95 transition-transform duration-150"
+                  style={{ perspective: 900 }}
+                  aria-label={
+                    lang === 'ar'
+                      ? 'صورة أحمد البيلي (اضغط لقلب الصورة — و3 نقرات للاحتفال)'
+                      : 'Ahmed El-Bialy portrait (tap to flip, tap 3 times to celebrate)'
+                  }
+                >
+                  <motion.div
+                    animate={{ rotateY: isPortraitFlipped ? 180 : 0 }}
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0.15 }
+                        : { type: 'spring', stiffness: 220, damping: 24 }
+                    }
+                    style={{ transformStyle: 'preserve-3d' }}
+                    className="relative w-full h-full rounded-full"
+                  >
+                    {/* FRONT FACE: Illustrated Avatar */}
+                    <span
+                      style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}
+                      className="absolute inset-0 rounded-full p-[2px] bg-gradient-to-b from-[#38bdf8]/65 via-[#0284ff]/35 to-transparent shadow-lg shadow-[#0284ff]/20 ring-1 ring-[#38bdf8]/25"
+                    >
+                      <span className="relative block w-full h-full rounded-full overflow-hidden bg-slate-100 dark:bg-[#131926]">
+                        <img
+                          src={illustratedAvatarSrc}
+                          alt={
+                            lang === 'ar'
+                              ? `${AHMED_CONFIG.name[lang]} — الرسمة التوضيحية`
+                              : `${AHMED_CONFIG.name[lang]} — Illustrated Avatar`
+                          }
+                          loading="eager"
+                          decoding="async"
+                          className="w-full h-full object-cover object-center"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 rounded-full shadow-[inset_0_0_16px_rgba(8,9,13,0.28)] bg-gradient-to-t from-[#08090d]/25 via-transparent to-transparent"
+                        />
+                      </span>
+                    </span>
+
+                    {/* BACK FACE: Real Suit Headshot */}
+                    <span
+                      style={{
+                        backfaceVisibility: 'hidden',
+                        WebkitBackfaceVisibility: 'hidden',
+                        transform: 'rotateY(180deg)',
+                      }}
+                      className="absolute inset-0 rounded-full p-[2px] bg-gradient-to-b from-emerald-400/70 via-[#0284ff]/45 to-transparent shadow-lg shadow-[#0284ff]/25 ring-1 ring-emerald-400/30"
+                    >
+                      <span className="relative block w-full h-full rounded-full overflow-hidden bg-[#0f1117]">
+                        <ImageWithSkeleton
+                          src={resolvedAvatarSrc}
+                          alt={AHMED_CONFIG.name[lang]}
+                          loading="eager"
+                          fetchPriority="high"
+                          onLoadError={() => {
+                            if (!avatarFailedRemote && (avatarUrl || AHMED_PROFILE.avatarLocalUrl)) {
+                              setAvatarFailedRemote(true);
+                            }
+                          }}
+                          className="w-full h-full object-cover object-center"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 rounded-full shadow-[inset_0_0_16px_rgba(8,9,13,0.38)] bg-gradient-to-t from-[#08090d]/32 via-transparent to-transparent"
+                        />
+                      </span>
+                    </span>
+                  </motion.div>
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={handleAvatarEasterEgg}
-                className="group relative w-[74px] h-[74px] sm:w-24 sm:h-24 rounded-2xl overflow-hidden p-[2.5px] bg-gradient-to-br from-[#0284ff] via-[#38bdf8] to-emerald-400 shadow-lg shadow-[#0284ff]/20 ring-1 ring-[#38bdf8]/30 transition-transform duration-200 hover:scale-[1.03] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff]"
-                aria-label={
-                  lang === 'ar'
-                    ? 'صورة أحمد البيلي (انقر 5 مرات للمفاجأة)'
-                    : 'Ahmed El-Bialy portrait (tap 5 times for a surprise)'
-                }
+                className="inline-flex items-center gap-1 text-[10.5px] font-medium text-slate-500 dark:text-slate-400 hover:text-[#0369a1] dark:hover:text-[#38bdf8] transition-colors cursor-pointer"
               >
-                <span className="block w-full h-full rounded-[13px] overflow-hidden bg-[#161e31]">
-                  <ImageWithSkeleton
-                    src={resolvedAvatarSrc}
-                    alt={AHMED_CONFIG.name[lang]}
-                    loading="eager"
-                    fetchPriority="high"
-                    onLoadError={() => {
-                      if (!avatarFailedRemote && AHMED_PROFILE.avatarLocalUrl) {
-                        setAvatarFailedRemote(true);
-                      }
-                    }}
-                    className="w-full h-full object-cover"
-                  />
+                <Repeat2 size={11} className="shrink-0 opacity-75" />
+                <span>
+                  {lang === 'ar' ? 'اقلب · 3x للاحتفال' : 'Flip · 3x 🎉'}
                 </span>
               </button>
             </div>
 
             <div className="min-w-0 flex-1 space-y-0.5 sm:space-y-1">
-              <div className="flex items-center gap-3.5 sm:gap-4 min-w-0 py-1">
-                <h3 className="font-display text-[18px] sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-tight truncate">
+              <div className="flex items-center gap-3 sm:gap-3.5 min-w-0 py-1">
+                <h3 className="font-display text-[19px] sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-tight truncate">
                   {AHMED_CONFIG.name[lang]}
                 </h3>
                 <BrandLogoMark
                   floatingInk={true}
                   fieldRef={aboutFieldRef}
-                  sizeClassName="w-9 h-9 sm:w-11 sm:h-11"
+                  sizeClassName="w-10 h-10 sm:w-12 sm:h-12"
+                  className="drop-shadow-[0_0_14px_rgba(2,132,255,0.28)] shrink-0"
                   alt="Ahmed El-Bialy Personal Brand Logo"
                 />
               </div>
@@ -178,17 +344,17 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
           {/* 2. Personal Mission / Interactive Surprise Readout */}
           <div className="lg:col-span-4 border-t lg:border-t-0 lg:border-s border-slate-200/80 dark:border-white/8 pt-4 lg:pt-0 lg:ps-6">
             {eggTriggered ? (
-              <p className="text-xs sm:text-[13px] font-semibold text-emerald-700 dark:text-emerald-400 inline-flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl px-3 py-2">
-                <Sparkles size={14} />
+              <p className="text-xs sm:text-[13px] font-semibold text-emerald-700 dark:text-emerald-400 inline-flex items-center gap-2 bg-emerald-500/12 border border-emerald-500/30 rounded-xl px-3.5 py-2.5 shadow-sm shadow-emerald-500/10">
+                <Sparkles size={15} className="shrink-0" />
                 <span>
                   {lang === 'ar'
-                    ? 'أهلاً بك! سعيد جداً بتواجدك هنا'
-                    : 'Welcome in! Thanks for taking a closer look.'}
+                    ? 'أهلاً بك! نورت البورتفوليو — يسعدني تواصلك معنا'
+                    : 'Welcome in! Thanks for exploring — let’s build something great.'}
                 </span>
               </p>
-            ) : tapCount > 1 ? (
-              <p className="text-xs font-mono text-slate-600 dark:text-slate-400 tabular-nums">
-                {5 - tapCount} {lang === 'ar' ? 'نقرات متبقية للمفاجأة...' : 'more taps for surprise...'}
+            ) : tapCount >= 1 ? (
+              <p className="text-xs font-mono text-[#0369a1] dark:text-[#38bdf8] tabular-nums">
+                {3 - tapCount} {lang === 'ar' ? 'نقرات متبقية للاحتفال...' : 'more taps to celebrate...'}
               </p>
             ) : (
               <p className="text-xs sm:text-[13.5px] text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -211,10 +377,10 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                   key={item.name}
                   className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-0.5 lg:gap-2 text-xs text-slate-600 dark:text-slate-300"
                 >
-                  <span className="font-medium text-slate-800 dark:text-slate-200 truncate text-[11.5px] sm:text-xs">
+                  <span className="font-medium text-slate-800 dark:text-slate-200 shrink-0 whitespace-nowrap text-[11.5px] sm:text-xs">
                     {item.flag} {item.nativeName}
                   </span>
-                  <span className="font-mono text-[10.5px] sm:text-[11px] text-slate-600 dark:text-slate-400 shrink-0">
+                  <span className="font-mono text-[10.5px] sm:text-[11px] text-slate-600 dark:text-slate-400 lg:text-end leading-snug">
                     {item.proficiency}
                   </span>
                 </div>
