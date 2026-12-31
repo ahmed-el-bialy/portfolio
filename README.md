@@ -70,22 +70,21 @@
 
 <div align="center">
 
-<!-- Paste your Main Demo, Latest Update, and YouTube Playlist links inside the href="" attributes below -->
-<a href="">
+<a href="https://youtu.be/gUNDPrglCts">
   <img src="https://img.shields.io/badge/▶-Main%20Demo-00D1FF?style=for-the-badge&logo=youtube&logoColor=white" alt="Main Demo">
 </a>
 &nbsp;&nbsp;
-<a href="">
-  <img src="https://img.shields.io/badge/🆕-Latest%20Update-FFB869?style=for-the-badge&logo=youtube&logoColor=white" alt="Latest Update">
-</a>
-&nbsp;&nbsp;
-<a href="">
+<a href="https://youtube.com/playlist?list=PLU4P3DSPV_JA">
   <img src="https://img.shields.io/badge/📑-Full%20Playlist-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Full YouTube Playlist">
 </a>
 
 <br/><br/>
 
-<sub>**Main Demo** — complete walkthrough &nbsp;•&nbsp; **Latest Update** — newest UI & architecture refinements &nbsp;•&nbsp; **Full Playlist** — app demos & technical deep dives</sub>
+<sub>
+<strong>Main Demo</strong> — Complete app walkthrough
+&nbsp;•&nbsp;
+<strong>Full Playlist</strong> — App demos & technical deep dives
+</sub>
 
 </div>
 
