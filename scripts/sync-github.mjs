@@ -26,7 +26,7 @@ const GRAPHQL_QUERY = `
       avatarUrl
       followers { totalCount }
       following { totalCount }
-      repositories(first: 12, orderBy: { field: PUSHED_AT, direction: DESC }, isFork: false, privacy: PUBLIC) {
+      repositories(first: 30, orderBy: { field: PUSHED_AT, direction: DESC }, isFork: false, privacy: PUBLIC) {
         totalCount
         nodes {
           databaseId

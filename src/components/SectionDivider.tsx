@@ -51,24 +51,24 @@ export const SectionDivider: React.FC<SectionDividerProps> = ({ className = '' }
             }}
             onPointerLeave={() => setIsHovered(false)}
             onClick={triggerReplay}
-            className="group relative flex items-center justify-center w-9 h-9 rounded-full border border-slate-200/95 dark:border-[#0284ff]/30 bg-white/95 dark:bg-[#0f1117]/95 shadow-[0_0_16px_rgba(2,132,255,0.16)] hover:border-[#0284ff]/65 hover:shadow-[0_0_24px_rgba(2,132,255,0.36)] transition-colors duration-300 cursor-pointer"
+            className="group relative flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-slate-300/95 dark:border-[#38bdf8]/45 bg-white dark:bg-[#0d1320] shadow-[0_2px_12px_rgba(2,132,255,0.16)] dark:shadow-[0_0_20px_rgba(2,132,255,0.28)] hover:border-[#0284ff]/75 hover:shadow-[0_0_26px_rgba(2,132,255,0.42)] transition-colors duration-300 cursor-pointer"
           >
             {/* Ambient Luminous Aura Ring */}
             <span
               className={`pointer-events-none absolute -inset-1.5 rounded-full transition-opacity duration-300 ${
-                isHovered ? 'opacity-100' : 'opacity-35'
+                isHovered ? 'opacity-100' : 'opacity-45'
               }`}
               style={{
                 background:
-                  'radial-gradient(circle, rgba(2,132,255,0.24) 0%, rgba(56,189,248,0.1) 55%, transparent 75%)',
+                  'radial-gradient(circle, rgba(2,132,255,0.28) 0%, rgba(56,189,248,0.12) 55%, transparent 75%)',
               }}
             />
 
             {/* Crisp Base Leaf Brand Mark */}
             <BrandLogoMark
-              sizeClassName="w-4 h-4 sm:w-[18px] sm:h-[18px]"
+              sizeClassName="w-[22px] h-[22px] sm:w-6 sm:h-6"
               alt=""
-              className={`relative z-10 transition-transform duration-300 ${
+              className={`relative z-10 brightness-110 contrast-110 drop-shadow-[0_0_7px_rgba(56,189,248,0.45)] transition-transform duration-300 ${
                 isHovered ? 'scale-105' : 'scale-100'
               }`}
             />
@@ -96,12 +96,12 @@ export const SectionDivider: React.FC<SectionDividerProps> = ({ className = '' }
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   initial={{ pathLength: 0, opacity: 0.95 }}
-                  whileInView={{ pathLength: 1, opacity: [0.95, 0.9, 0] }}
+                  whileInView={{ pathLength: 1, opacity: [0.95, 0.85, 0] }}
                   viewport={{ once: true, amount: 0.4 }}
-                  animate={isHovered || drawIteration > 0 ? { pathLength: 1, opacity: [0.95, 0.9, 0] } : undefined}
+                  animate={isHovered || drawIteration > 0 ? { pathLength: 1, opacity: [0.95, 0.85, 0] } : undefined}
                   transition={{
-                    pathLength: { duration: 0.45, ease: CALLIGRAPHY_EASE },
-                    opacity: { duration: 1.05, times: [0, 0.65, 1] },
+                    pathLength: { duration: 0.42, ease: CALLIGRAPHY_EASE },
+                    opacity: { duration: 0.78, times: [0, 0.55, 1] },
                   }}
                 />
                 {/* Stroke 2: Outer arch & base */}

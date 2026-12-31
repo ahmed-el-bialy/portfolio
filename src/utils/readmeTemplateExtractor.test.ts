@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { extractStructuredReadmeTemplate } from './readmeTemplateExtractor';
 import { extractEmbeddedCaseStudyFromReadme } from '../services/githubService';
+import { classifyRepoAssetPath, partitionRepoImagePaths } from './repoAssetClassifier';
 
 test('extractStructuredReadmeTemplate parses Component | Technology | Purpose tables without header/category leakage', () => {
   const sampleReadme = `
@@ -158,3 +159,42 @@ test('extractStructuredReadmeTemplate captures grouped feature modules, roadmap 
   assert.equal(parsed.roadmapItems.length, 2);
   assert.ok(parsed.roadmapItems[0].includes('Cloud backup'));
 });
+
+test('partitionRepoImagePaths separates screenshots/covers/ and mixed-case Cover folders from phone screens and icons', () => {
+  const repoTreePaths = [
+    'screenshots/covers/cover.png',
+    'Screenshots/Cover/hero_banner.webp',
+    'covers/card_bg.jpg',
+    'cover_preview.png',
+    'screenshots/cover_alt.png',
+    'screenshots/app_icon_512.png',
+    'screenshots/app_logo.png',
+    'screenshots/1_home.png',
+    'Screenshots/2_quiz.png',
+    'screenshots/dark/3_result.webp',
+    'assets/images/logo.png',
+    'README.md',
+  ];
+
+  assert.equal(classifyRepoAssetPath('screenshots/covers/cover.png'), 'cover');
+  assert.equal(classifyRepoAssetPath('Screenshots/Cover/hero_banner.webp'), 'cover');
+  assert.equal(classifyRepoAssetPath('screenshots/app_icon_512.png'), 'ignored');
+  assert.equal(classifyRepoAssetPath('screenshots/1_home.png'), 'screen');
+  assert.equal(classifyRepoAssetPath('assets/images/logo.png'), 'ignored');
+
+  const { coverPaths, screenPaths } = partitionRepoImagePaths(repoTreePaths);
+
+  assert.deepEqual(coverPaths, [
+    'cover_preview.png',
+    'covers/card_bg.jpg',
+    'screenshots/cover_alt.png',
+    'Screenshots/Cover/hero_banner.webp',
+    'screenshots/covers/cover.png',
+  ]);
+  assert.deepEqual(screenPaths, [
+    'screenshots/1_home.png',
+    'Screenshots/2_quiz.png',
+    'screenshots/dark/3_result.webp',
+  ]);
+});
+

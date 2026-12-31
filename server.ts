@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'url';
 import { resolveGoogleDrivePdfUrl } from './src/utils/cvParseHelpers';
+import { partitionRepoImagePaths } from './src/utils/repoAssetClassifier';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -175,11 +176,13 @@ async function startServer() {
   async function fetchGitHubFolderImagesServer(
     username: string,
     repoName: string,
-    folderPath: string
+    folderPath: string,
+    branch: string = 'main'
   ): Promise<{ ok: boolean; entries: any[] }> {
     try {
+      const refSuffix = branch ? `?ref=${encodeURIComponent(branch)}` : '';
       const res = await fetchWithTimeout(
-        `https://api.github.com/repos/${encodeURIComponent(username)}/${encodeURIComponent(repoName)}/contents${folderPath ? `/${folderPath}` : ''}`,
+        `https://api.github.com/repos/${encodeURIComponent(username)}/${encodeURIComponent(repoName)}/contents${folderPath ? `/${folderPath}` : ''}${refSuffix}`,
         { headers: githubHeaders() },
         8000
       );
@@ -312,23 +315,17 @@ async function startServer() {
         const treeJson: any = await treeRes.json();
         if (Array.isArray(treeJson?.tree) && !treeJson?.truncated) {
           const toRawUrl = makeToRawUrl(defaultBranch);
-          const blobs = treeJson.tree
-            .filter(
-              (item: any) =>
-                item?.type === 'blob' &&
-                typeof item?.path === 'string' &&
-                imageRegex.test(item.path)
-            )
-            .sort((a: any, b: any) =>
-              a.path.localeCompare(b.path, undefined, { numeric: true })
-            );
+          const { coverPaths, screenPaths } = partitionRepoImagePaths(
+            treeJson.tree
+              .filter((item: any) => item?.type === 'blob' && typeof item?.path === 'string')
+              .map((item: any) => item.path)
+          );
 
-          for (const item of blobs) {
-            if (isCoverPath(item.path)) {
-              coverImages.push(toRawUrl(item.path));
-            } else if (isDirectScreenshotPath(item.path)) {
-              screens.push(toRawUrl(item.path));
-            }
+          for (const relPath of coverPaths) {
+            coverImages.push(toRawUrl(relPath));
+          }
+          for (const relPath of screenPaths) {
+            screens.push(toRawUrl(relPath));
           }
 
           const uniqueCovers = Array.from(new Set(coverImages));
@@ -341,7 +338,7 @@ async function startServer() {
       }
 
       // Secondary: Contents API using exact entry.path casing from parent directory listings
-      const rootApiRes = await fetchGitHubFolderImagesServer(username, repoName, '');
+      const rootApiRes = await fetchGitHubFolderImagesServer(username, repoName, '', defaultBranch);
       if (rootApiRes.ok) {
         const toRawUrl = makeToRawUrl(defaultBranch);
         const rootEntries = rootApiRes.entries;
@@ -357,12 +354,12 @@ async function startServer() {
             coverDirEntries.map(async (dirEntry: any) => ({
               dirPath: dirEntry.path,
               res: dirEntry?.path
-                ? await fetchGitHubFolderImagesServer(username, repoName, encodeGitPath(dirEntry.path))
+                ? await fetchGitHubFolderImagesServer(username, repoName, encodeGitPath(dirEntry.path), defaultBranch)
                 : { ok: false, entries: [] },
             }))
           ),
           screenshotsDirEntry?.path
-            ? fetchGitHubFolderImagesServer(username, repoName, encodeGitPath(screenshotsDirEntry.path))
+            ? fetchGitHubFolderImagesServer(username, repoName, encodeGitPath(screenshotsDirEntry.path), defaultBranch)
             : Promise.resolve({ ok: true, entries: [] }),
         ]);
 
@@ -384,7 +381,8 @@ async function startServer() {
               const nestedRes = await fetchGitHubFolderImagesServer(
                 username,
                 repoName,
-                encodeGitPath(nestedDir.path)
+                encodeGitPath(nestedDir.path),
+                defaultBranch
               );
               nestedRes.entries
                 .filter((f: any) => f?.type === 'file' && typeof f?.name === 'string' && imageRegex.test(f.name))
@@ -678,7 +676,7 @@ async function startServer() {
         : [];
 
       // Fetch raw READMEs, pubspec.yaml dependencies, releases, and /screenshots folder contents automatically for top repos
-      const targetRepos = reposList.slice(0, 20);
+      const targetRepos = reposList.slice(0, 25);
       const rawReadmes: Record<string, string> = {};
       const rawPubspecs: Record<string, string> = {};
       const releasesMap: Record<string, any> = {};

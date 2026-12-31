@@ -50,7 +50,7 @@ export const AHMED_CONFIG = {
     },
     period: 'Oct 2023 – Jun 2027',
   },
-  avatarLocal: '/assets/aistudio/suit-portrait-crisp.jpg',
+  avatarLocal: '/profile-avatar.jpg',
   illustratedAvatarLocal: '/assets/aistudio/pro-portrait-crisp.webp',
   socials: {
     github: 'https://github.com/ahmed-el-bialy',
@@ -79,6 +79,12 @@ export const AHMED_CONFIG = {
   ],
   cvUrl: 'https://drive.google.com/file/d/1lQMnmyIA100YyXLu4jqFdhWluSeig4Pn/view',
   cvDocUrl: 'https://docs.google.com/document/d/1K_pt4CgqDQ8sr0H3gcmOGP8vhqchWsP-/edit?usp=drive_link',
+  /** Paste URLs here whenever ready to activate these showcase action buttons */
+  customQuickLinks: {
+    viewFullListUrl: '',
+    mainDemoUrl: '',
+    lastUpdateUrl: '',
+  },
 } as const;
 
 export function getEgyptLocalTime(lang: 'en' | 'ar' = 'en'): string {

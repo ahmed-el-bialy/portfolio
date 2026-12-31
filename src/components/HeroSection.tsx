@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, Component } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback, Component } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   Github,
@@ -14,7 +14,7 @@ import {
   Smartphone,
   RotateCcw,
   GraduationCap,
-  Repeat2,
+  Hammer,
 } from 'lucide-react';
 import { DeveloperProfile, FEATURED_PROJECTS, Project } from '../data/portfolioData';
 import { AHMED_CONFIG } from '../data/config';
@@ -26,6 +26,11 @@ import { RevioShowcaseStage } from './RevioShowcaseStage';
 import { ImageWithSkeleton } from './ImageWithSkeleton';
 import { usePlayStoreAppStats } from '../services/playStoreService';
 import { normalizePlayStoreDownloads } from '../utils/playStoreHelpers';
+import { PortraitDissolveEffect } from './PortraitDissolveEffect';
+import {
+  AUTO_REVERT_PORTRAIT_MS,
+  resolvePortraitSnapToggle,
+} from '../utils/fourthWallEffects';
 
 interface HeroSectionProps {
   profile: DeveloperProfile;
@@ -183,9 +188,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   const [rotatingWordIndex, setRotatingWordIndex] = useState(0);
   const [workModeIndex, setWorkModeIndex] = useState(0);
   const [avatarFailedRemote, setAvatarFailedRemote] = useState(false);
-  const [isPortraitFlipped, setIsPortraitFlipped] = useState(false);
+  const [isPortraitRevealed, setIsPortraitRevealed] = useState(false);
+  const [dissolvingFrom, setDissolvingFrom] = useState<'artwork' | 'photo' | null>(null);
+  const [dissolveBurstKey, setDissolveBurstKey] = useState(0);
   const [beatPulses, setBeatPulses] = useState<number[]>([]);
   const pulseTimerMapRef = useRef<number[]>([]);
+  const dissolveTimerRef = useRef<number | null>(null);
   const heroFieldRef = useRef<HTMLElement>(null);
   const { data: playStats, isError: isPlayStatsError } = usePlayStoreAppStats('com.ahmed.revio');
 
@@ -197,24 +205,56 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
     return () => {
       pulseTimerMapRef.current.forEach((id) => window.clearTimeout(id));
       pulseTimerMapRef.current = [];
+      if (dissolveTimerRef.current) {
+        window.clearTimeout(dissolveTimerRef.current);
+      }
     };
   }, []);
 
-  const handlePortraitFlip = () => {
-    setIsPortraitFlipped((prev) => !prev);
+  const triggerSnapDissolve = (fromFace: 'artwork' | 'photo') => {
     if (prefersReducedMotion) return;
-    const pulseId = Date.now() + Math.random();
-    setBeatPulses((prev) => [...prev.slice(-3), pulseId]);
-    const tid = window.setTimeout(() => {
-      setBeatPulses((prev) => prev.filter((id) => id !== pulseId));
-    }, 950);
-    pulseTimerMapRef.current.push(tid);
+    setDissolvingFrom(fromFace);
+    setDissolveBurstKey((k) => k + 1);
+    if (dissolveTimerRef.current) {
+      window.clearTimeout(dissolveTimerRef.current);
+    }
+    dissolveTimerRef.current = window.setTimeout(() => {
+      setDissolvingFrom(null);
+    }, 1150);
   };
 
-  // Prioritize crisp studio-resolution pre-cropped headshot locally, falling back to live GitHub avatar if needed
+  // Auto-revert revealed headshot back to default artwork after idle period
+  useEffect(() => {
+    if (!isPortraitRevealed) return;
+    const revertTimer = window.setTimeout(() => {
+      setIsPortraitRevealed(false);
+      triggerSnapDissolve('photo');
+    }, AUTO_REVERT_PORTRAIT_MS);
+    return () => window.clearTimeout(revertTimer);
+  }, [isPortraitRevealed, dissolveBurstKey]);
+
+  const handlePortraitFlip = useCallback(() => {
+    if (!prefersReducedMotion) {
+      const pulseId = Date.now() + Math.random();
+      setBeatPulses((prev) => [...prev.slice(-3), pulseId]);
+      const tid = window.setTimeout(() => {
+        setBeatPulses((prev) => prev.filter((id) => id !== pulseId));
+      }, 950);
+      pulseTimerMapRef.current.push(tid);
+    }
+
+    const fromFace: 'artwork' | 'photo' = isPortraitRevealed ? 'photo' : 'artwork';
+    const result = resolvePortraitSnapToggle(isPortraitRevealed, false, 1);
+    setIsPortraitRevealed(result.nextRevealed);
+    if (result.shouldDissolve) {
+      triggerSnapDissolve(fromFace);
+    }
+  }, [isPortraitRevealed, prefersReducedMotion]);
+
+  // Prioritize verified GitHub/original suit headshot on reveal, keeping crisp artwork on the front
   const portraitSrc = !avatarFailedRemote
-    ? AHMED_CONFIG.avatarLocal || profile.avatarUrl
-    : profile.avatarUrl || profile.avatarLocalUrl || '/profile-avatar.jpg';
+    ? profile.avatarUrl || AHMED_CONFIG.avatarLocal
+    : AHMED_CONFIG.avatarLocal || profile.avatarLocalUrl || '/profile-avatar.jpg';
   const illustratedPortraitSrc = AHMED_CONFIG.illustratedAvatarLocal;
   const facebookUrl = (profile.facebookUrl || AHMED_CONFIG.socials.facebook || '').trim();
 
@@ -247,7 +287,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
   const displayName = AHMED_CONFIG.name[lang];
 
-  const kpis = (() => {
+  const kpis = useMemo(() => {
     try {
       const safePlayStats = playStats && typeof playStats === 'object' ? playStats : undefined;
       const playRatingDisplay =
@@ -383,7 +423,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         },
       ];
     }
-  })();
+  }, [playStats, totalReposCount, lang, onExploreProjects, onExploreStack]);
 
   const availabilityText =
     AHMED_CONFIG.availability === 'open'
@@ -418,43 +458,46 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
     'Flutter Mobile Developer Opportunity'
   )}`;
 
-  const channelLinks = [
-    {
-      label: lang === 'ar' ? 'البريد الإلكتروني' : 'Email',
-      title: `${AHMED_CONFIG.email}`,
-      href: emailHref,
-      icon: Mail,
-      external: false,
-    },
-    {
-      label: lang === 'ar' ? 'اتصال هاتفي' : 'Phone Call',
-      title: `${AHMED_CONFIG.phone}`,
-      href: `tel:${profile.phone}`,
-      icon: Phone,
-      external: false,
-    },
-    {
-      label: 'GitHub',
-      title: 'GitHub (@ahmed-el-bialy)',
-      href: profile.githubUrl,
-      icon: Github,
-      external: true,
-    },
-    {
-      label: 'LinkedIn',
-      title: 'LinkedIn (/in/ahmedel-bialy)',
-      href: profile.linkedinUrl,
-      icon: Linkedin,
-      external: true,
-    },
-    {
-      label: 'YouTube · Fourth Wall',
-      title: 'Fourth Wall YouTube Channel (@4thWallHQ)',
-      href: profile.youtubeUrl || AHMED_CONFIG.socials.youtube,
-      icon: Youtube,
-      external: true,
-    },
-  ];
+  const channelLinks = useMemo(
+    () => [
+      {
+        label: lang === 'ar' ? 'البريد الإلكتروني' : 'Email',
+        title: `${AHMED_CONFIG.email}`,
+        href: emailHref,
+        icon: Mail,
+        external: false,
+      },
+      {
+        label: lang === 'ar' ? 'اتصال هاتفي' : 'Phone Call',
+        title: `${AHMED_CONFIG.phone}`,
+        href: `tel:${profile.phone}`,
+        icon: Phone,
+        external: false,
+      },
+      {
+        label: 'GitHub',
+        title: 'GitHub (@ahmed-el-bialy)',
+        href: profile.githubUrl,
+        icon: Github,
+        external: true,
+      },
+      {
+        label: 'LinkedIn',
+        title: 'LinkedIn (/in/ahmedel-bialy)',
+        href: profile.linkedinUrl,
+        icon: Linkedin,
+        external: true,
+      },
+      {
+        label: 'YouTube · Fourth Wall',
+        title: 'Fourth Wall YouTube Channel (@4thWallHQ)',
+        href: profile.youtubeUrl || AHMED_CONFIG.socials.youtube,
+        icon: Youtube,
+        external: true,
+      },
+    ],
+    [lang, emailHref, profile.phone, profile.githubUrl, profile.linkedinUrl, profile.youtubeUrl]
+  );
 
   return (
     <section
@@ -478,7 +521,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           variants={containerVariants}
           initial={prefersReducedMotion ? false : 'hidden'}
           animate={entryReady ? 'visible' : 'hidden'}
-          className="card-shimmer relative overflow-hidden rounded-3xl border border-slate-200/90 dark:border-white/[0.1] bg-white/95 dark:bg-[#0f1117]/88 backdrop-blur-xl p-5 sm:p-7 lg:p-10 shadow-xl shadow-slate-900/[0.04] dark:shadow-black/35 flex flex-col gap-5 sm:gap-7"
+          className="card-shimmer relative overflow-hidden rounded-3xl border border-slate-200/90 dark:border-white/[0.1] bg-white/95 dark:bg-[#0f1117]/94 p-5 sm:p-7 lg:p-10 shadow-xl shadow-slate-900/[0.04] dark:shadow-black/35 flex flex-col gap-5 sm:gap-7"
         >
           {/* Top Unified Availability Capsule + Location Strip */}
           <motion.div
@@ -493,7 +536,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               />
               <div className="relative p-[1px] rounded-full bg-gradient-to-r from-emerald-500/55 via-[#0284ff]/45 to-[#38bdf8]/55 shadow-[0_0_24px_rgba(16,185,129,0.18)] max-w-full">
                 <div
-                  className="inline-flex items-center gap-2 sm:gap-2.5 px-3.5 py-1.5 rounded-full bg-white/95 dark:bg-[#09121a]/92 backdrop-blur-md text-xs sm:text-[13px] max-w-full"
+                  className="inline-flex items-center gap-2 sm:gap-2.5 px-3.5 py-1.5 rounded-full bg-white/98 dark:bg-[#09121a]/96 text-xs sm:text-[13px] max-w-full"
                   aria-label={
                     lang === 'ar'
                       ? 'متاح للعمل: دوام كامل، عمل حر، عن بعد، نظام هجين، دوام جزئي'
@@ -559,41 +602,46 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
           {/* Main Balanced Portrait + Editorial Intro Grid */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-center">
-            {/* Interactive 3D Flipping Portrait Medallion (Illustrated Persona ↔ Real Suit Photo) */}
+            {/* Interactive 1-Tap Dust-Dissolve Portrait Medallion (No outer ring — pure volumetric aura glow) */}
             <motion.div
               variants={itemVariants}
-              className="md:col-span-4 lg:col-span-3 flex flex-col items-center md:items-start justify-center py-1 gap-3"
+              className="md:col-span-4 lg:col-span-3 flex flex-col items-center md:items-start justify-center py-1 gap-6"
             >
               <motion.button
                 type="button"
                 onClick={handlePortraitFlip}
-                aria-pressed={isPortraitFlipped}
+                aria-pressed={isPortraitRevealed}
+                data-testid="hero-portrait-trigger"
                 whileTap={prefersReducedMotion ? undefined : { scale: 0.965 }}
                 transition={{ type: 'spring', stiffness: 420, damping: 24 }}
                 aria-label={
                   lang === 'ar'
-                    ? isPortraitFlipped
+                    ? isPortraitRevealed
                       ? `${displayName} — اضغط للعودة إلى الصورة المرسومة`
-                      : `${displayName} — اضغط لقلب الصورة وعرض الصورة الشخصية الحقيقية`
-                    : isPortraitFlipped
-                    ? `${displayName} — click to flip back to illustrated portrait`
-                    : `${displayName} — click to flip and reveal real headshot`
+                      : `${displayName} — اضغط لعرض الصورة الحقيقية`
+                    : isPortraitRevealed
+                    ? `${displayName} — click to snap-dissolve back to artwork`
+                    : `${displayName} — click to snap-dissolve into real photo`
                 }
                 className="relative group flex items-center justify-center rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff] focus-visible:ring-offset-4 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#0f1117]"
               >
-                {/* Atmospheric radial aura integrating portrait into page canvas */}
+                {/* Volumetric Soft Atmospheric Multi-Hue Aura (replaces plain outer border ring) */}
                 <div
                   aria-hidden="true"
-                  className="absolute -inset-6 rounded-full bg-[radial-gradient(circle,rgba(2,132,255,0.22)_0%,rgba(56,189,248,0.07)_50%,transparent_74%)] blur-xl opacity-75 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
+                  className={`absolute -inset-6 rounded-full transition-opacity duration-300 pointer-events-none ${
+                    isPortraitRevealed
+                      ? 'bg-[radial-gradient(circle,rgba(16,185,129,0.26)_0%,rgba(2,132,255,0.1)_48%,transparent_72%)] opacity-90 group-hover:opacity-100'
+                      : 'bg-[radial-gradient(circle,rgba(2,132,255,0.26)_0%,rgba(56,189,248,0.1)_48%,transparent_72%)] opacity-80 group-hover:opacity-100'
+                  }`}
                 />
 
-                {/* Outer Orbital Boundary Ring */}
+                {/* Subtle Soft Specular Bloom on Hover */}
                 <div
                   aria-hidden="true"
-                  className="absolute -inset-3 rounded-full border border-[#0284ff]/25 dark:border-[#38bdf8]/28 group-hover:scale-[1.03] group-hover:border-[#0284ff]/50 transition-all duration-300 pointer-events-none"
+                  className="absolute -inset-2 rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.18)_35%,rgba(16,185,129,0.1)_65%,transparent_78%)] opacity-55 group-hover:opacity-90 transition-opacity duration-200 pointer-events-none"
                 />
 
-                {/* Subtle Concentric Music-Beat Pulse Ripples Inside/Along Outer Ring on Click */}
+                {/* Subtle Concentric Pulse Ripples on Tap */}
                 <AnimatePresence>
                   {beatPulses.map((pulseId) => (
                     <React.Fragment key={pulseId}>
@@ -617,26 +665,28 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                   ))}
                 </AnimatePresence>
 
-                <div
-                  className="relative w-44 h-44 sm:w-48 sm:h-48 lg:w-[228px] lg:h-[228px]"
-                  style={{ perspective: 1100 }}
-                >
-                  <motion.div
-                    animate={{ rotateY: isPortraitFlipped ? 180 : 0 }}
-                    transition={
-                      prefersReducedMotion
-                        ? { duration: 0.15 }
-                        : { type: 'spring', stiffness: 210, damping: 24 }
-                    }
-                    style={{ transformStyle: 'preserve-3d' }}
-                    className="relative w-full h-full rounded-full"
+                <div className="relative w-44 h-44 sm:w-48 sm:h-48 lg:w-[228px] lg:h-[228px]">
+                  <div
+                    className={`relative w-full h-full rounded-full p-[2px] bg-gradient-to-b shadow-[0_20px_50px_-14px_rgba(2,132,255,0.34)] transition-colors duration-300 ${
+                      isPortraitRevealed
+                        ? 'from-emerald-400/75 via-[#0284ff]/45 to-transparent'
+                        : 'from-[#38bdf8]/75 via-[#0284ff]/35 to-transparent'
+                    }`}
                   >
-                    {/* FRONT FACE: Illustrated Fourth Wall Persona */}
-                    <div
-                      style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}
-                      className="absolute inset-0 rounded-full p-[2px] bg-gradient-to-b from-[#38bdf8]/70 via-[#0284ff]/35 to-transparent shadow-[0_20px_50px_-14px_rgba(2,132,255,0.34)]"
-                    >
-                      <div className="relative w-full h-full rounded-full overflow-hidden bg-slate-100 dark:bg-[#131926]">
+                    <div className="relative w-full h-full rounded-full overflow-hidden bg-slate-900 dark:bg-[#0f1117]">
+                      {isPortraitRevealed ? (
+                        <ImageWithSkeleton
+                          src={portraitSrc}
+                          alt={displayName}
+                          loading="eager"
+                          onLoadError={() => {
+                            if (!avatarFailedRemote && (profile.avatarUrl || profile.avatarLocalUrl)) {
+                              setAvatarFailedRemote(true);
+                            }
+                          }}
+                          className="w-full h-full object-cover object-center brightness-[1.04] contrast-[1.02] group-hover:scale-105 transition-transform duration-300"
+                        />
+                      ) : (
                         <img
                           src={illustratedPortraitSrc}
                           alt={
@@ -647,54 +697,39 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                           loading="eager"
                           fetchPriority="high"
                           decoding="async"
-                          className="w-full h-full object-cover object-center"
+                          className="w-full h-full object-cover object-center brightness-[1.03] contrast-[1.02] group-hover:scale-105 transition-transform duration-300"
                         />
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 rounded-full shadow-[inset_0_0_24px_rgba(8,9,13,0.28)] bg-gradient-to-t from-[#08090d]/25 via-transparent to-transparent"
-                        />
-                      </div>
+                      )}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-inset ring-white/25"
+                      />
                     </div>
+                  </div>
 
-                    {/* BACK FACE: Real Professional Suit Headshot */}
-                    <div
-                      style={{
-                        backfaceVisibility: 'hidden',
-                        WebkitBackfaceVisibility: 'hidden',
-                        transform: 'rotateY(180deg)',
-                      }}
-                      className="absolute inset-0 rounded-full p-[2px] bg-gradient-to-b from-emerald-400/70 via-[#0284ff]/45 to-transparent shadow-[0_20px_50px_-14px_rgba(2,132,255,0.38)]"
-                    >
-                      <div className="relative w-full h-full rounded-full overflow-hidden bg-[#0f1117]">
-                        <ImageWithSkeleton
-                          src={portraitSrc}
-                          alt={displayName}
-                          loading="eager"
-                          onLoadError={() => {
-                            if (!avatarFailedRemote && (profile.avatarUrl || profile.avatarLocalUrl)) {
-                              setAvatarFailedRemote(true);
-                            }
-                          }}
-                          className="w-full h-full object-cover object-center"
-                        />
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 rounded-full shadow-[inset_0_0_24px_rgba(8,9,13,0.38)] bg-gradient-to-t from-[#08090d]/35 via-transparent to-transparent dark:from-[#0f1117]/50"
-                        />
-                      </div>
-                    </div>
-                  </motion.div>
+                  {/* Thanos-Snap Downward Dust Dissolve Layer */}
+                  {dissolvingFrom && (
+                    <PortraitDissolveEffect
+                      outgoingImageSrc={
+                        dissolvingFrom === 'artwork'
+                          ? illustratedPortraitSrc
+                          : portraitSrc
+                      }
+                      burstKey={dissolveBurstKey}
+                      reducedMotion={Boolean(prefersReducedMotion)}
+                    />
+                  )}
                 </div>
               </motion.button>
 
               <button
                 type="button"
                 onClick={handlePortraitFlip}
-                className="inline-flex items-center justify-center gap-1.5 text-[11.5px] font-medium text-slate-500 dark:text-slate-400 hover:text-[#0369a1] dark:hover:text-[#38bdf8] transition-colors cursor-pointer md:self-center"
+                className="pt-1 inline-flex items-center justify-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-[#0369a1] dark:hover:text-[#38bdf8] transition-colors cursor-pointer md:self-center"
               >
-                <Repeat2 size={12} className="shrink-0 opacity-80" />
+                <Hammer size={13} className="shrink-0 opacity-85" />
                 <span>
-                  {isPortraitFlipped
+                  {isPortraitRevealed
                     ? lang === 'ar'
                       ? 'اضغط للعودة للرسمة'
                       : 'Click to show artwork'
@@ -745,7 +780,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
                 {/* Refined, Calm & Subtly Distinct "Specialized in" Frosted Lockup */}
                 <div className="flex justify-center md:justify-start pt-0.5">
-                  <div className="inline-flex flex-col sm:flex-row items-center gap-x-2.5 gap-y-1 px-3.5 py-1.5 rounded-xl bg-slate-100/85 dark:bg-white/[0.035] border border-slate-200/85 dark:border-white/[0.09] backdrop-blur-sm shadow-[0_2px_12px_rgba(15,23,42,0.04)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] max-w-full">
+                  <div className="inline-flex flex-col sm:flex-row items-center gap-x-2.5 gap-y-1 px-3.5 py-1.5 rounded-xl bg-slate-100/95 dark:bg-white/[0.045] border border-slate-200/85 dark:border-white/[0.09] shadow-[0_2px_12px_rgba(15,23,42,0.04)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] max-w-full">
                     <span className="inline-flex items-center gap-1.5 text-[11.5px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 shrink-0">
                       <span
                         aria-hidden="true"
@@ -1039,6 +1074,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           })}
         </div>
       </div>
+
     </section>
   );
 };

@@ -202,10 +202,10 @@ export default function App() {
     [liveAvatarUrl]
   );
 
-  const openBookingModal = (type: MeetingType | null = null) => {
+  const openBookingModal = useCallback((type: MeetingType | null = null) => {
     setBookingInitialType(type);
     setIsBookingOpen(true);
-  };
+  }, []);
 
   const inspectHeroProjectSafely = useCallback(
     (rawProject: Project | null | undefined, screenIdx: number = 0) => {
@@ -285,14 +285,6 @@ export default function App() {
     [profile.githubUsername]
   );
 
-  const handleInspectRevio = () => {
-    const revio = FEATURED_PROJECTS.find((p) => p.repoName.toLowerCase() === 'revio');
-    if (revio) {
-      inspectHeroProjectSafely(revio, 0);
-    } else {
-      handleNavigate('projects');
-    }
-  };
 
   const handleRefreshCvOnly = useCallback(async () => {
     setIsRefreshingCv(true);
@@ -808,9 +800,34 @@ export default function App() {
     }
   }, []);
 
-  const handleNavigate = (tab: NavTab) => {
-    scrollToSection(tab);
-  };
+  const handleNavigate = useCallback(
+    (tab: NavTab) => {
+      scrollToSection(tab);
+    },
+    [scrollToSection]
+  );
+
+  const handleInspectRevio = useCallback(() => {
+    const revio = FEATURED_PROJECTS.find((p) => p.repoName.toLowerCase() === 'revio');
+    if (revio) {
+      inspectHeroProjectSafely(revio, 0);
+    } else {
+      scrollToSection('projects');
+    }
+  }, [inspectHeroProjectSafely, scrollToSection]);
+
+  const handleOpenContact = useCallback(() => setIsContactOpen(true), []);
+  const handleCloseContact = useCallback(() => setIsContactOpen(false), []);
+  const handleOpenResume = useCallback(() => setIsResumeOpen(true), []);
+  const handleCloseResume = useCallback(() => setIsResumeOpen(false), []);
+  const handleOpenBookingDefault = useCallback(() => openBookingModal(null), [openBookingModal]);
+  const handleCloseBooking = useCallback(() => setIsBookingOpen(false), []);
+  const handleExploreProjects = useCallback(() => scrollToSection('projects'), [scrollToSection]);
+  const handleExploreStack = useCallback(() => scrollToSection('stack'), [scrollToSection]);
+  const handleExploreExperience = useCallback(
+    () => scrollToSection('experience'),
+    [scrollToSection]
+  );
 
   const anyModalOpen =
     isResumeOpen ||
@@ -861,8 +878,8 @@ export default function App() {
           activeTab={activeTab}
           onNavigate={handleNavigate}
           onPrefetchTab={prefetchTab}
-          onOpenResume={() => setIsResumeOpen(true)}
-          onOpenBooking={() => openBookingModal(null)}
+          onOpenResume={handleOpenResume}
+          onOpenBooking={handleOpenBookingDefault}
           isDark={isDark}
           onToggleTheme={handleToggleTheme}
           isAnyModalOpen={anyModalOpen}
@@ -882,11 +899,11 @@ export default function App() {
               profile={profile}
               isDark={isDark}
               entryReady={!showInitialSplash}
-              onOpenContact={() => setIsContactOpen(true)}
-              onOpenResume={() => setIsResumeOpen(true)}
-              onOpenBooking={() => openBookingModal(null)}
-              onExploreProjects={() => handleNavigate('projects')}
-              onExploreStack={() => handleNavigate('stack')}
+              onOpenContact={handleOpenContact}
+              onOpenResume={handleOpenResume}
+              onOpenBooking={handleOpenBookingDefault}
+              onExploreProjects={handleExploreProjects}
+              onExploreStack={handleExploreStack}
               onInspectRevio={handleInspectRevio}
               onInspectProject={inspectHeroProjectSafely}
               totalReposCount={liveRepoCount}
@@ -898,7 +915,7 @@ export default function App() {
 
             <AboutSection
               avatarUrl={profile.avatarUrl}
-              onExploreExperience={() => handleNavigate('experience')}
+              onExploreExperience={handleExploreExperience}
             />
 
             <SectionDivider />
@@ -919,14 +936,14 @@ export default function App() {
 
             <SectionDivider />
 
-            <ExperienceSection onOpenResume={() => setIsResumeOpen(true)} />
+            <ExperienceSection onOpenResume={handleOpenResume} />
 
             <SectionDivider />
 
             <ContactSection
               profile={profile}
               onOpenBooking={openBookingModal}
-              onOpenResume={() => setIsResumeOpen(true)}
+              onOpenResume={handleOpenResume}
             />
 
             <SectionDivider />
@@ -971,7 +988,7 @@ export default function App() {
           {mountedModals.contact && (
             <ContactModal
               isOpen={isContactOpen}
-              onClose={() => setIsContactOpen(false)}
+              onClose={handleCloseContact}
               profile={profile}
               onOpenBooking={() => {
                 setIsContactOpen(false);
@@ -983,7 +1000,7 @@ export default function App() {
           {mountedModals.resume && (
             <ResumeModal
               isOpen={isResumeOpen}
-              onClose={() => setIsResumeOpen(false)}
+              onClose={handleCloseResume}
               profile={profile}
               liveCvData={liveCvData}
               liveRepos={liveRepos}
@@ -995,7 +1012,7 @@ export default function App() {
           {mountedModals.booking && (
             <BookingMeetingModal
               isOpen={isBookingOpen}
-              onClose={() => setIsBookingOpen(false)}
+              onClose={handleCloseBooking}
               profile={profile}
               initialType={bookingInitialType}
             />
@@ -1058,7 +1075,7 @@ export default function App() {
                           ? 'متصل ومحدّث'
                           : 'Online'
                         : lang === 'ar'
-                        ? 'أوفلاين'
+                        ? 'بدون اتصال'
                         : 'Cached Offline'}
                     </span>
                     <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>

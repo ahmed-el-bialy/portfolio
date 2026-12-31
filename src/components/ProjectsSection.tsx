@@ -1,5 +1,4 @@
-import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import React, { useState, useEffect, useMemo, useCallback, lazy, Suspense } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   FolderGit2,
@@ -13,6 +12,9 @@ import {
   ExternalLink,
   ChevronDown,
   RefreshCw,
+  ListVideo,
+  Play,
+  History,
 } from 'lucide-react';
 import { AHMED_CONFIG } from '../data/config';
 import { FEATURED_PROJECTS, Project } from '../data/portfolioData';
@@ -27,10 +29,10 @@ import {
   VERIFIED_REPO_SCREENSHOTS,
   formatFileSize,
 } from '../services/githubService';
-import { resolveSmartProjectLinks } from '../utils/projectLinks';
+import { resolveSmartProjectLinks, SmartProjectLinksResolution } from '../utils/projectLinks';
 import { SmartDemoButtons } from './SmartDemoButtons';
 import { ProjectCardCover } from './ProjectCardCover';
-import { extractRepoTechTags, getRepoReadmeSpecs } from '../utils/techTagExtractor';
+import { extractRepoTechTags, getRepoReadmeSpecs, TechTag } from '../utils/techTagExtractor';
 import { TechIconBadge, GooglePlayLogo } from './TechLogos';
 import { ProjectSkeletonCard } from './ProjectSkeletonCard';
 import { LeafAnimation } from './LeafAnimation';
@@ -83,21 +85,27 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
     video: false,
   });
 
-  const openProjectDetails = (proj: Project, screenIdx: number) => {
+  const openProjectDetails = useCallback((proj: Project, screenIdx: number) => {
     setMountedModals((prev) => (prev.details ? prev : { ...prev, details: true }));
     setSelectedScreenIndex(screenIdx);
     setSelectedProject(proj);
-  };
+  }, []);
 
-  const openApkModal = (proj: Project) => {
+  const openApkModal = useCallback((proj: Project) => {
     setMountedModals((prev) => (prev.apk ? prev : { ...prev, apk: true }));
     setApkModalProject(proj);
-  };
+  }, []);
 
-  const openVideoModal = (projectName: string, videoUrl: string) => {
+  const openVideoModal = useCallback((projectName: string, videoUrl: string) => {
     setMountedModals((prev) => (prev.video ? prev : { ...prev, video: true }));
     setVideoModalState({ projectName, videoUrl });
-  };
+  }, []);
+
+  const handleScreenChange = useCallback((repoName: string, screenIdx: number) => {
+    setCardScreenMap((prev) =>
+      prev[repoName] === screenIdx ? prev : { ...prev, [repoName]: screenIdx }
+    );
+  }, []);
 
   const [githubUser] = useState<string>(currentGithubUser || 'ahmed-el-bialy');
   const [repoSearch, setRepoSearch] = useState<string>('');
@@ -107,8 +115,6 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
   const [hoveredCardId, setHoveredCardId] = useState<string | number | null>(null);
   const [visibleRepoCount, setVisibleRepoCount] = useState<number>(6);
   const [isManualRefreshing, setIsManualRefreshing] = useState(false);
-  const [isGithubAvatarFlipped, setIsGithubAvatarFlipped] = useState(false);
-  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     setVisibleRepoCount(6);
@@ -127,7 +133,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
     placeholderData: () => getCachedConsolidatedPortfolio(githubUser) || undefined,
   });
 
-  const handleForceRefresh = async () => {
+  const handleForceRefresh = useCallback(async () => {
     setIsManualRefreshing(true);
     try {
       const fresh = await fetchConsolidatedGitHubPortfolio(githubUser, true);
@@ -135,27 +141,42 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
     } finally {
       setIsManualRefreshing(false);
     }
-  };
+  }, [githubUser, queryClient]);
 
-  const githubRepos: GitHubRepo[] = portfolioData?.repos || AHMED_DEFAULT_REPOS;
-  const githubStats: GitHubStats = portfolioData?.stats || {
-    username: githubUser,
-    name: 'Ahmed El-Bialy',
-    avatar_url: 'https://avatars.githubusercontent.com/u/245139141?v=4',
-    bio: 'Junior Flutter Developer | B.Sc. Student in AI | Mobile App Developer',
-    public_repos: AHMED_DEFAULT_REPOS.length,
-    followers: 12,
-    following: 5,
-    totalStars: 16,
-    totalForks: 5,
-    languages: [
-      { name: 'Dart', count: 9, percentage: 90, color: '#00B4AB' },
-      { name: 'Python', count: 1, percentage: 10, color: '#3572A5' },
-    ],
-    isFromCache: true,
-  };
-  const repoReleases = portfolioData?.releasesMap || {};
-  const liveMediaMap = portfolioData?.liveMediaMap || {};
+  const githubRepos: GitHubRepo[] = useMemo(
+    () => portfolioData?.repos || AHMED_DEFAULT_REPOS,
+    [portfolioData?.repos]
+  );
+
+  const githubStats: GitHubStats = useMemo(
+    () =>
+      portfolioData?.stats || {
+        username: githubUser,
+        name: 'Ahmed El-Bialy',
+        avatar_url: 'https://avatars.githubusercontent.com/u/245139141?v=4',
+        bio: 'Junior Flutter Developer | B.Sc. Student in AI | Mobile App Developer',
+        public_repos: AHMED_DEFAULT_REPOS.length,
+        followers: 12,
+        following: 5,
+        totalStars: 16,
+        totalForks: 5,
+        languages: [
+          { name: 'Dart', count: 9, percentage: 90, color: '#00B4AB' },
+          { name: 'Python', count: 1, percentage: 10, color: '#3572A5' },
+        ],
+        isFromCache: true,
+      },
+    [portfolioData?.stats, githubUser]
+  );
+
+  const repoReleases = useMemo(
+    () => portfolioData?.releasesMap || {},
+    [portfolioData?.releasesMap]
+  );
+  const liveMediaMap = useMemo(
+    () => portfolioData?.liveMediaMap || {},
+    [portfolioData?.liveMediaMap]
+  );
 
   useEffect(() => {
     if (githubRepos.length > 0 && onRepoCountChange) {
@@ -163,72 +184,80 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
     }
   }, [githubRepos.length, onRepoCountChange]);
 
-  const getProjectFromRepo = (repo: GitHubRepo): Project => {
-    const liveMedia = liveMediaMap[repo.name] || liveMediaMap[repo.name.toLowerCase()];
-    const matched = FEATURED_PROJECTS.find(
-      (p) =>
-        p.repoName.toLowerCase() === repo.name.toLowerCase() ||
-        p.name.toLowerCase() === repo.name.toLowerCase() ||
-        p.name.toLowerCase().replace(/[-_\s]/g, '') === repo.name.toLowerCase().replace(/[-_\s]/g, '')
-    );
+  const getProjectFromRepo = useCallback(
+    (repo: GitHubRepo): Project => {
+      const liveMedia = liveMediaMap[repo.name] || liveMediaMap[repo.name.toLowerCase()];
+      const matched = FEATURED_PROJECTS.find(
+        (p) =>
+          p.repoName.toLowerCase() === repo.name.toLowerCase() ||
+          p.name.toLowerCase() === repo.name.toLowerCase() ||
+          p.name.toLowerCase().replace(/[-_\s]/g, '') ===
+            repo.name.toLowerCase().replace(/[-_\s]/g, '')
+      );
 
-    if (matched) {
+      if (matched) {
+        return {
+          ...matched,
+          links: {
+            ...matched.links,
+            github: repo.html_url || matched.links.github,
+            googlePlay: liveMedia?.googlePlayUrl || repo.googlePlayUrl || matched.links.googlePlay,
+            demoVideoUrl: matched.links.demoVideoUrl,
+            liveDemoUrl: liveMedia?.liveDemoUrl || repo.liveDemoUrl || matched.links.liveDemoUrl,
+            playlistUrl: liveMedia?.playlistUrl || repo.playlistUrl || matched.links.playlistUrl,
+            apkDownloadUrl: liveMedia?.apkDownloadUrl || matched.links.apkDownloadUrl,
+            releaseUrl: liveMedia?.releaseUrl || matched.links.releaseUrl,
+          },
+        };
+      }
+
+      const isDart =
+        (repo.language || '').toLowerCase().includes('dart') ||
+        (repo.topics || []).some((topic) =>
+          ['flutter', 'dart', 'mobile'].includes(topic.toLowerCase())
+        );
+
       return {
-        ...matched,
+        id: repo.id,
+        name: repo.name,
+        repoName: repo.name,
+        subtitle:
+          repo.description ||
+          `${
+            isDart ? 'Flutter Mobile Application' : 'Software Engineering Project'
+          } & Clean Architecture`,
+        description:
+          repo.description ||
+          `Production-ready codebase implementing Clean Architecture and repository pattern in ${
+            repo.language || 'Dart'
+          }.`,
+        technologies: [
+          repo.language || 'Dart',
+          ...(repo.pubspecTechs || []),
+          ...(repo.topics || []),
+          isDart ? 'Clean Architecture' : 'OOP',
+          isDart ? 'BLoC/Cubit' : 'Design Patterns',
+        ].filter((v, i, a) => a.indexOf(v) === i),
+        features: [
+          'Clean architectural separation (Data, Domain, Presentation)',
+          'Predictable state management and unidirectional data flow',
+          'Offline caching and resilient local data persistence',
+          'Modular, testable Flutter UI components',
+        ],
+        image: repo.coverImageUrl || '',
+        hasApk: false,
         links: {
-          ...matched.links,
-          github: repo.html_url || matched.links.github,
-          googlePlay: liveMedia?.googlePlayUrl || repo.googlePlayUrl || matched.links.googlePlay,
-          demoVideoUrl: matched.links.demoVideoUrl,
-          liveDemoUrl: liveMedia?.liveDemoUrl || repo.liveDemoUrl || matched.links.liveDemoUrl,
-          playlistUrl: liveMedia?.playlistUrl || repo.playlistUrl || matched.links.playlistUrl,
-          apkDownloadUrl: liveMedia?.apkDownloadUrl || matched.links.apkDownloadUrl,
-          releaseUrl: liveMedia?.releaseUrl || matched.links.releaseUrl,
+          github: repo.html_url,
+          liveDemoUrl: liveMedia?.liveDemoUrl || repo.liveDemoUrl,
+          playlistUrl: liveMedia?.playlistUrl || repo.playlistUrl,
+          googlePlay: liveMedia?.googlePlayUrl || repo.googlePlayUrl,
+          apkDownloadUrl: liveMedia?.apkDownloadUrl,
+          releaseUrl: liveMedia?.releaseUrl,
         },
       };
-    }
-
-    const isDart =
-      (repo.language || '').toLowerCase().includes('dart') ||
-      (repo.topics || []).some((topic) => ['flutter', 'dart', 'mobile'].includes(topic.toLowerCase()));
-
-    return {
-      id: repo.id,
-      name: repo.name,
-      repoName: repo.name,
-      subtitle:
-        repo.description ||
-        `${isDart ? 'Flutter Mobile Application' : 'Software Engineering Project'} & Clean Architecture`,
-      description:
-        repo.description ||
-        `Production-ready codebase implementing Clean Architecture and repository pattern in ${
-          repo.language || 'Dart'
-        }.`,
-      technologies: [
-        repo.language || 'Dart',
-        ...(repo.pubspecTechs || []),
-        ...(repo.topics || []),
-        isDart ? 'Clean Architecture' : 'OOP',
-        isDart ? 'BLoC/Cubit' : 'Design Patterns',
-      ].filter((v, i, a) => a.indexOf(v) === i),
-      features: [
-        'Clean architectural separation (Data, Domain, Presentation)',
-        'Predictable state management and unidirectional data flow',
-        'Offline caching and resilient local data persistence',
-        'Modular, testable Flutter UI components',
-      ],
-      image: repo.coverImageUrl || '',
-      hasApk: false,
-      links: {
-        github: repo.html_url,
-        liveDemoUrl: liveMedia?.liveDemoUrl || repo.liveDemoUrl,
-        playlistUrl: liveMedia?.playlistUrl || repo.playlistUrl,
-        googlePlay: liveMedia?.googlePlayUrl || repo.googlePlayUrl,
-        apkDownloadUrl: liveMedia?.apkDownloadUrl,
-        releaseUrl: liveMedia?.releaseUrl,
-      },
-    };
-  };
+    },
+    [liveMediaMap]
+  );
 
   const mergedFeaturedProjects = useMemo(() => {
     const normalizedFeaturedNames = new Set(
@@ -276,7 +305,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
       .map((repo) => getProjectFromRepo(repo));
 
     return [...enrichedBase, ...extraLiveRepos];
-  }, [githubRepos, githubUser, liveMediaMap]);
+  }, [githubRepos, githubUser, liveMediaMap, getProjectFromRepo]);
 
   const filteredFeaturedProjects = useMemo(() => {
     return mergedFeaturedProjects.filter((proj) => {
@@ -478,6 +507,184 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
       : null;
   }, [githubRepos]);
 
+  const quickFilterChips = useMemo(
+    () => [
+      { id: 'all', label: lang === 'ar' ? 'الكل' : 'All' },
+      { id: 'cubit', label: 'Cubit & BLoC' },
+      { id: 'clean-arch', label: 'Clean Architecture' },
+      { id: 'hive', label: lang === 'ar' ? 'Hive ومحلي' : 'Hive & Offline' },
+      { id: 'api', label: 'REST APIs & TMDB' },
+      { id: 'google-play', label: 'Google Play' },
+    ],
+    [lang]
+  );
+
+  const quickActions = useMemo(
+    () => [
+      {
+        id: 'view-full-list',
+        label: lang === 'ar' ? 'القائمة الكاملة' : 'View Full List',
+        href: AHMED_CONFIG.customQuickLinks.viewFullListUrl,
+        icon: ListVideo,
+      },
+      {
+        id: 'main-demo',
+        label: lang === 'ar' ? 'العرض الرئيسي' : 'Main Demo',
+        href: AHMED_CONFIG.customQuickLinks.mainDemoUrl,
+        icon: Play,
+      },
+      {
+        id: 'last-update',
+        label: lang === 'ar' ? 'آخر تحديث' : 'Last Update',
+        href: AHMED_CONFIG.customQuickLinks.lastUpdateUrl,
+        icon: History,
+      },
+    ],
+    [lang]
+  );
+
+  const enrichedFeaturedCards = useMemo<EnrichedFeaturedCardEntry[]>(() => {
+    return filteredFeaturedProjects.map((project) => {
+      const liveMedia =
+        liveMediaMap[project.repoName] ||
+        liveMediaMap[project.name] ||
+        liveMediaMap[project.repoName.toLowerCase()];
+      const liveRelease =
+        repoReleases[project.repoName] ||
+        repoReleases[project.name] ||
+        repoReleases[project.repoName.toLowerCase()];
+
+      const resolvedLinks = resolveSmartProjectLinks(project.links, liveMedia);
+      const dynamicPlayUrl = resolvedLinks.googlePlayUrl;
+      const dynamicApkUrl = resolvedLinks.apkDownloadUrl || liveRelease?.apkDownloadUrl;
+      const dynamicReleaseUrl = resolvedLinks.releaseUrl || liveRelease?.releaseUrl;
+
+      const hasLiveRelease = Boolean(
+        (liveRelease?.hasRelease || liveMedia?.hasRelease) && (dynamicApkUrl || dynamicReleaseUrl)
+      );
+      const hasApkFile = Boolean(dynamicApkUrl || hasLiveRelease || project.hasApk);
+
+      const dynamicProject: Project = {
+        ...project,
+        hasApk: hasApkFile,
+        links: {
+          ...project.links,
+          demoVideoUrl: resolvedLinks.demoVideoUrl,
+          liveDemoUrl:
+            resolvedLinks.webLiveDemoUrl || liveMedia?.liveDemoUrl || project.links.liveDemoUrl,
+          playlistUrl: resolvedLinks.playlistUrl,
+          googlePlay: dynamicPlayUrl,
+          apkDownloadUrl: dynamicApkUrl,
+          releaseUrl: dynamicReleaseUrl,
+        },
+      };
+
+      const matchingRepo = githubRepos.find(
+        (r) =>
+          r.name.toLowerCase() === project.repoName.toLowerCase() ||
+          r.name.toLowerCase() === project.name.toLowerCase()
+      );
+      const repoLanguage = matchingRepo?.language || 'Dart';
+      const starCount = matchingRepo ? matchingRepo.stargazers_count : null;
+
+      const techTags = extractRepoTechTags({
+        repoName: project.repoName,
+        language: repoLanguage,
+        topics: matchingRepo?.topics,
+        description: project.description,
+        technologies: project.technologies,
+      });
+
+      return {
+        project,
+        dynamicProject,
+        liveMedia,
+        liveRelease,
+        resolvedLinks,
+        dynamicPlayUrl,
+        hasApkFile,
+        matchingRepo,
+        repoLanguage,
+        starCount,
+        techTags,
+      };
+    });
+  }, [filteredFeaturedProjects, githubRepos, liveMediaMap, repoReleases]);
+
+  const enrichedRepoCards = useMemo<EnrichedGitHubRepoCardEntry[]>(() => {
+    return filteredRepos.slice(0, visibleRepoCount).map((repo) => {
+      const projectObj = getProjectFromRepo(repo);
+      const repoRelease = repoReleases[repo.name] || repoReleases[repo.name.toLowerCase()];
+      const hasReleaseOrApk = Boolean(
+        projectObj.links.apkDownloadUrl ||
+          repoRelease?.apkDownloadUrl ||
+          (repoRelease?.hasRelease && repoRelease?.releaseUrl)
+      );
+
+      const dynamicRepoProject: Project = {
+        ...projectObj,
+        hasApk: hasReleaseOrApk,
+        links: {
+          ...projectObj.links,
+          apkDownloadUrl: repoRelease?.apkDownloadUrl || projectObj.links.apkDownloadUrl,
+          releaseUrl: repoRelease?.releaseUrl || projectObj.links.releaseUrl,
+        },
+      };
+
+      const repoLiveMedia = liveMediaMap[repo.name] || liveMediaMap[repo.name.toLowerCase()];
+      const resolvedRepoLinks = resolveSmartProjectLinks(projectObj.links, repoLiveMedia);
+      const hasSmartMedia = resolvedRepoLinks.mode !== 'none';
+      const repoPlayUrl = resolvedRepoLinks.googlePlayUrl;
+
+      const repoTechTags = extractRepoTechTags({
+        repoName: repo.name,
+        language: repo.language,
+        description: repo.description,
+        topics: repo.topics,
+        technologies: projectObj.technologies,
+      });
+
+      const pushedLabel = repo.pushed_at
+        ? new Date(repo.pushed_at).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', {
+            month: 'short',
+            year: 'numeric',
+          })
+        : null;
+
+      return {
+        repo,
+        projectObj,
+        dynamicRepoProject,
+        repoRelease,
+        hasReleaseOrApk,
+        repoLiveMedia,
+        resolvedRepoLinks,
+        hasSmartMedia,
+        repoPlayUrl,
+        repoTechTags,
+        pushedLabel,
+      };
+    });
+  }, [filteredRepos, visibleRepoCount, getProjectFromRepo, repoReleases, liveMediaMap, lang]);
+
+  const showRevioSpotlight = frameworkFilter === 'all' && !repoSearch.trim();
+
+  const handleInspectRevioSpotlight = useCallback(() => {
+    const revioProj = FEATURED_PROJECTS.find((p) => p.repoName === 'Revio');
+    if (revioProj) openProjectDetails(revioProj, 0);
+  }, [openProjectDetails]);
+
+  const handleWatchRevioDemo = useCallback(
+    (videoUrl: string) => openVideoModal('Revio', videoUrl),
+    [openVideoModal]
+  );
+
+  const handleResetAllFilters = useCallback(() => {
+    setFrameworkFilter('all');
+    setSelectedLanguage('all');
+    setRepoSearch('');
+  }, []);
+
   return (
     <section
       id="projects"
@@ -547,70 +754,19 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
       )}
 
       {/* Upgraded Glassmorphic GitHub Developer Sync Card */}
-      <div className="card-shimmer overflow-hidden mb-7 p-5 sm:p-6 rounded-2xl bg-white/95 dark:bg-[#0f1117]/82 backdrop-blur-xl border border-slate-200/90 dark:border-white/[0.09] shadow-[0_8px_28px_rgba(15,23,42,0.06)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.42),inset_0_1px_0_rgba(255,255,255,0.05)] hover:border-[#0284ff]/40 transition-colors">
+      <div className="card-shimmer overflow-hidden mb-7 p-5 sm:p-6 rounded-2xl bg-white/98 dark:bg-[#0f1117]/95 border border-slate-200/90 dark:border-white/[0.09] shadow-[0_8px_28px_rgba(15,23,42,0.06)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.42),inset_0_1px_0_rgba(255,255,255,0.05)] hover:border-[#0284ff]/40 transition-colors">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-5">
           {/* Left Profile Identity + Live Status + Actions */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 flex-1 min-w-0">
             <div className="flex items-center gap-3.5 min-w-0">
-              <button
-                type="button"
-                onClick={() => setIsGithubAvatarFlipped((prev) => !prev)}
-                aria-pressed={isGithubAvatarFlipped}
-                aria-label={
-                  lang === 'ar'
-                    ? 'صورة أحمد البيلي — اضغط لقلب الصورة'
-                    : 'Ahmed El-Bialy — click to flip portrait'
-                }
-                style={{ perspective: 800 }}
-                className="group relative w-14 h-14 sm:w-[60px] sm:h-[60px] rounded-full shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff]"
-              >
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -inset-1.5 rounded-full bg-[radial-gradient(circle,rgba(2,132,255,0.22)_0%,transparent_72%)] blur-sm"
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border border-[#0284ff]/30 overflow-hidden shrink-0 shadow-sm bg-slate-100 dark:bg-[#161b27]">
+                <ImageWithSkeleton
+                  src={githubStats.avatar_url || AHMED_CONFIG.avatarLocal || '/profile-avatar.jpg'}
+                  alt="Ahmed El-Bialy"
+                  loading="eager"
+                  className="w-full h-full object-cover object-center"
                 />
-                <motion.div
-                  animate={{ rotateY: isGithubAvatarFlipped ? 180 : 0 }}
-                  transition={
-                    prefersReducedMotion
-                      ? { duration: 0.15 }
-                      : { type: 'spring', stiffness: 230, damping: 24 }
-                  }
-                  style={{ transformStyle: 'preserve-3d' }}
-                  className="relative w-full h-full rounded-full"
-                >
-                  <span
-                    style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}
-                    className="absolute inset-0 rounded-full p-[2px] bg-gradient-to-b from-[#38bdf8]/70 via-[#0284ff]/40 to-transparent shadow-sm ring-1 ring-[#38bdf8]/25"
-                  >
-                    <span className="block w-full h-full rounded-full overflow-hidden bg-slate-100 dark:bg-[#131926]">
-                      <img
-                        src={AHMED_CONFIG.illustratedAvatarLocal}
-                        alt="Ahmed El-Bialy"
-                        loading="eager"
-                        decoding="async"
-                        className="w-full h-full object-cover object-center"
-                      />
-                    </span>
-                  </span>
-                  <span
-                    style={{
-                      backfaceVisibility: 'hidden',
-                      WebkitBackfaceVisibility: 'hidden',
-                      transform: 'rotateY(180deg)',
-                    }}
-                    className="absolute inset-0 rounded-full p-[2px] bg-gradient-to-b from-emerald-400/70 via-[#0284ff]/45 to-transparent shadow-sm ring-1 ring-emerald-400/30"
-                  >
-                    <span className="block w-full h-full rounded-full overflow-hidden bg-[#0f1117]">
-                      <ImageWithSkeleton
-                        src={AHMED_CONFIG.avatarLocal || githubStats.avatar_url || 'https://avatars.githubusercontent.com/u/245139141?v=4'}
-                        alt="Ahmed El-Bialy"
-                        loading="eager"
-                        className="w-full h-full object-cover object-center"
-                      />
-                    </span>
-                  </span>
-                </motion.div>
-              </button>
+              </div>
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -744,7 +900,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
       </div>
 
       {/* Unified Glassmorphic Search, Sort & Filter Toolbar */}
-      <div className="rounded-2xl bg-white/90 dark:bg-[#0f1117]/75 backdrop-blur-lg border border-slate-200/90 dark:border-white/[0.08] p-3.5 sm:p-4 space-y-3 mb-7 shadow-xs">
+      <div className="rounded-2xl bg-white/96 dark:bg-[#0f1117]/94 border border-slate-200/90 dark:border-white/[0.08] p-3.5 sm:p-4 space-y-3 mb-7 shadow-xs">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="relative w-full sm:w-80">
             <BrandSearchIcon size={15} className="absolute top-1/2 -translate-y-1/2 text-slate-400 start-3.5 pointer-events-none" />
@@ -797,14 +953,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
             <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 me-1 shrink-0 whitespace-nowrap">
               {lang === 'ar' ? 'تصفية:' : 'Filter:'}
             </span>
-            {[
-              { id: 'all', label: lang === 'ar' ? 'الكل' : 'All' },
-              { id: 'cubit', label: 'Cubit & BLoC' },
-              { id: 'clean-arch', label: 'Clean Architecture' },
-              { id: 'hive', label: lang === 'ar' ? 'Hive ومحلي' : 'Hive & Offline' },
-              { id: 'api', label: 'REST APIs & TMDB' },
-              { id: 'google-play', label: 'Google Play' },
-            ].map((chip) => {
+            {quickFilterChips.map((chip) => {
               const isChipActive = frameworkFilter === chip.id;
               return (
                 <button
@@ -828,6 +977,39 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
               ? `${filteredFeaturedProjects.length} ${lang === 'ar' ? 'مشروع' : 'projects'}`
               : `${filteredRepos.length} ${lang === 'ar' ? 'مستودع' : 'repos'}`}
           </span>
+        </div>
+
+        {/* Dedicated Showcase Quick Buttons (ready for custom URLs in AHMED_CONFIG.customQuickLinks) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
+          <div className="flex flex-wrap items-center gap-2">
+            {quickActions.map((action) => {
+              const ActionIcon = action.icon;
+              const sharedClass =
+                'btn-kinetic inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-[34px] rounded-xl bg-slate-50 dark:bg-white/[0.04] hover:bg-[#0284ff]/10 dark:hover:bg-[#0284ff]/15 text-slate-700 dark:text-slate-200 hover:text-[#0369a1] dark:hover:text-[#38bdf8] border border-slate-200 dark:border-white/10 hover:border-[#0284ff]/45 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer';
+              return action.href ? (
+                <a
+                  key={action.id}
+                  href={action.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={sharedClass}
+                >
+                  <ActionIcon size={13} className="shrink-0 text-[#0369a1] dark:text-[#38bdf8]" />
+                  <span>{action.label}</span>
+                </a>
+              ) : (
+                <button
+                  key={action.id}
+                  type="button"
+                  data-quick-slot={action.id}
+                  className={sharedClass}
+                >
+                  <ActionIcon size={13} className="shrink-0 text-[#0369a1] dark:text-[#38bdf8]" />
+                  <span>{action.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
@@ -854,11 +1036,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
       )}
 
       {/* TAB 1: FEATURED PRODUCTION APPS */}
-      {activeTab === 'featured' && (() => {
-        const showRevioSpotlight = frameworkFilter === 'all' && !repoSearch.trim();
-        const gridFeaturedProjects = filteredFeaturedProjects;
-
-        return (
+      {activeTab === 'featured' && (
         <>
           {/* Flagship Google Play Spotlight: Revio */}
           {showRevioSpotlight && (
@@ -866,15 +1044,12 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
               lang={lang}
               t={t}
               liveMedia={liveMediaMap['Revio'] || liveMediaMap['revio']}
-              onInspectRevio={() => {
-                const revioProj = FEATURED_PROJECTS.find((p) => p.repoName === 'Revio');
-                if (revioProj) openProjectDetails(revioProj, 0);
-              }}
-              onWatchDemo={(videoUrl) => openVideoModal('Revio', videoUrl)}
+              onInspectRevio={handleInspectRevioSpotlight}
+              onWatchDemo={handleWatchRevioDemo}
             />
           )}
 
-          {gridFeaturedProjects.length === 0 ? (
+          {enrichedFeaturedCards.length === 0 ? (
             <div className="p-12 text-center rounded-2xl bg-white dark:bg-[#0f1117] border border-slate-200 dark:border-white/10 my-6">
               <FolderGit2 size={34} className="mx-auto text-slate-400 mb-3" />
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
@@ -882,10 +1057,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
               </h3>
               <button
                 type="button"
-                onClick={() => {
-                  setFrameworkFilter('all');
-                  setRepoSearch('');
-                }}
+                onClick={handleResetAllFilters}
                 className="mt-4 px-4 py-2.5 min-h-[44px] rounded-xl bg-[#0284ff] text-white text-xs font-semibold hover:bg-[#0070e0] transition-colors cursor-pointer"
               >
                 {t.projects.resetFilters}
@@ -893,232 +1065,26 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-7 w-full">
-              {gridFeaturedProjects.map((project, idx) => {
-                const liveMedia =
-                  liveMediaMap[project.repoName] ||
-                  liveMediaMap[project.name] ||
-                  liveMediaMap[project.repoName.toLowerCase()];
-                const liveRelease =
-                  repoReleases[project.repoName] ||
-                  repoReleases[project.name] ||
-                  repoReleases[project.repoName.toLowerCase()];
-
-                const resolvedLinks = resolveSmartProjectLinks(project.links, liveMedia);
-                const dynamicPlayUrl = resolvedLinks.googlePlayUrl;
-                const dynamicApkUrl =
-                  resolvedLinks.apkDownloadUrl || liveRelease?.apkDownloadUrl;
-                const dynamicReleaseUrl =
-                  resolvedLinks.releaseUrl || liveRelease?.releaseUrl;
-
-                const hasLiveRelease = Boolean(
-                  (liveRelease?.hasRelease || liveMedia?.hasRelease) &&
-                    (dynamicApkUrl || dynamicReleaseUrl)
-                );
-                const hasApkFile = Boolean(dynamicApkUrl || hasLiveRelease || project.hasApk);
-
-                const dynamicProject: Project = {
-                  ...project,
-                  hasApk: hasApkFile,
-                  links: {
-                    ...project.links,
-                    demoVideoUrl: resolvedLinks.demoVideoUrl,
-                    liveDemoUrl:
-                      resolvedLinks.webLiveDemoUrl ||
-                      liveMedia?.liveDemoUrl ||
-                      project.links.liveDemoUrl,
-                    playlistUrl: resolvedLinks.playlistUrl,
-                    googlePlay: dynamicPlayUrl,
-                    apkDownloadUrl: dynamicApkUrl,
-                    releaseUrl: dynamicReleaseUrl,
-                  },
-                };
-
-                const matchingRepo = githubRepos.find(
-                  (r) =>
-                    r.name.toLowerCase() === project.repoName.toLowerCase() ||
-                    r.name.toLowerCase() === project.name.toLowerCase()
-                );
-                const repoLanguage = matchingRepo?.language || 'Dart';
-                const starCount = matchingRepo ? matchingRepo.stargazers_count : null;
-
-                const techTags = extractRepoTechTags({
-                  repoName: project.repoName,
-                  language: repoLanguage,
-                  topics: matchingRepo?.topics,
-                  description: project.description,
-                  technologies: project.technologies,
-                });
-
-                const openThisProject = () =>
-                  openProjectDetails(dynamicProject, cardScreenMap[project.repoName] || 0);
-
-                return (
-                  <RevealOnScroll
-                    key={project.id}
-                    delay={Math.min((idx % 4) * 0.05, 0.18)}
-                    className="flex"
-                  >
-                    <article
-                      onMouseEnter={() => setHoveredCardId(project.id)}
-                      onMouseLeave={() => setHoveredCardId(null)}
-                      className="card-shimmer w-full group relative rounded-2xl overflow-hidden bg-white/95 dark:bg-[#0f1117]/82 backdrop-blur-xl border border-slate-200/90 dark:border-white/[0.09] hover:border-[#0284ff]/55 dark:hover:border-[#0284ff]/65 flex flex-col justify-between transition-all duration-200 shadow-[0_8px_28px_rgba(15,23,42,0.06)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.05)] hover:shadow-[0_14px_34px_rgba(2,132,255,0.12)] dark:hover:shadow-[0_20px_48px_rgba(0,0,0,0.58),0_0_0_1px_rgba(2,132,255,0.22),inset_0_1px_0_rgba(255,255,255,0.08)] hover:-translate-y-1"
-                    >
-                    <div>
-                      <ProjectCardCover
-                        repoName={project.repoName}
-                        language={repoLanguage}
-                        coverUrl={matchingRepo?.coverImageUrl || project.image}
-                        coverImages={liveMedia?.coverImages ?? matchingRepo?.coverImages}
-                        discoveredScreenshots={
-                          liveMedia?.discoveredScreenshots ?? matchingRepo?.discoveredScreenshots
-                        }
-                        isHighlight={project.highlight}
-                        description={project.description}
-                        topics={project.technologies}
-                        isCardHovered={hoveredCardId === project.id}
-                        onInspect={openThisProject}
-                        inspectAriaLabel={lang === 'ar' ? `معاينة ${project.name}` : `Preview ${project.name}`}
-                        onActiveScreenChange={(screenIdx) => {
-                          setCardScreenMap((prev) =>
-                            prev[project.repoName] === screenIdx
-                              ? prev
-                              : { ...prev, [project.repoName]: screenIdx }
-                          );
-                        }}
-                      />
-
-                      <div className="p-5 sm:p-6 space-y-2.5">
-                        {/* 1. Title & Unboxed Telemetry Row */}
-                        <div className="flex items-start justify-between gap-3">
-                          <button
-                            type="button"
-                            onClick={openThisProject}
-                            className="text-start min-w-0 cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff]"
-                          >
-                            <h3 className="font-display text-xl sm:text-[22px] font-extrabold text-slate-900 dark:text-white group-hover:text-[#0369a1] dark:group-hover:text-[#38bdf8] transition-colors truncate">
-                              {project.name}
-                            </h3>
-                          </button>
-                          <div className="flex items-center gap-2 text-xs font-mono shrink-0 text-slate-500 dark:text-slate-400 pt-1">
-                            {starCount !== null && starCount > 0 && (
-                              <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-bold tabular-nums">
-                                <Star size={12} fill="currentColor" />
-                                {starCount}
-                              </span>
-                            )}
-                            {dynamicPlayUrl && (
-                              <>
-                                {starCount !== null && starCount > 0 && <span aria-hidden="true">·</span>}
-                                <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400">
-                                  <GooglePlayLogo size={12} className="shrink-0" />
-                                  Play Store
-                                </span>
-                              </>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* 2. Subtitle */}
-                        <p className="text-xs sm:text-[13px] font-semibold text-[#0369a1] dark:text-[#38bdf8] line-clamp-1 min-h-[1.25rem]">
-                          {project.subtitle}
-                        </p>
-
-                        {/* 3. Summary */}
-                        <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2 min-h-[2.45rem]">
-                          {project.description}
-                        </p>
-
-                        {/* 4. Clean Tech Stack Row (Max 3 + Counter) */}
-                        <div className="pt-1 flex flex-wrap items-center gap-1.5 min-h-[28px]">
-                          {techTags.slice(0, 3).map((tag, tagIdx) => (
-                            <TechIconBadge
-                              key={`${project.id}-${tag.id}-${tagIdx}`}
-                              label={tag.label}
-                              id={tag.id}
-                              category={tag.category}
-                            />
-                          ))}
-                          {techTags.length > 3 && (
-                            <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.06] text-[10px] text-slate-600 dark:text-slate-300 font-mono font-semibold border border-slate-200 dark:border-white/10 tabular-nums">
-                              +{techTags.length - 3}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* 5. Unified Glass Action Footer */}
-                    <div className="px-5 sm:px-6 py-4 mt-auto border-t border-slate-200/75 dark:border-white/[0.07] bg-slate-50/75 dark:bg-white/[0.02] space-y-2.5">
-                      <div className="grid grid-cols-2 gap-2.5">
-                        <button
-                          type="button"
-                          onClick={openThisProject}
-                          className="btn-kinetic w-full flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#0284ff]/12 hover:bg-[#0284ff] hover:text-white text-[#0369a1] dark:text-[#38bdf8] font-semibold text-xs border border-[#0284ff]/30 transition-colors cursor-pointer min-h-[42px] whitespace-nowrap min-w-0"
-                        >
-                          <Eye size={14} className="shrink-0" />
-                          <span className="truncate">{t.projects.actions.viewSpecs}</span>
-                        </button>
-
-                        {project.links.github && (
-                          <a
-                            href={project.links.github}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="btn-kinetic w-full flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-white dark:bg-white/[0.04] hover:bg-slate-100 dark:hover:bg-white/[0.1] text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-white/10 transition-colors text-xs font-semibold min-h-[42px] whitespace-nowrap min-w-0"
-                          >
-                            <Github size={14} className="shrink-0" />
-                            <span className="truncate">{t.projects.actions.sourceCode}</span>
-                          </a>
-                        )}
-                      </div>
-
-                      {(resolvedLinks.mode !== 'none' || dynamicPlayUrl || hasApkFile) && (
-                        <div className="flex flex-wrap items-center gap-2">
-                          <SmartDemoButtons
-                            resolved={resolvedLinks}
-                            fullWidthOnRow
-                            onWatchDemo={(videoUrl) => openVideoModal(project.name, videoUrl)}
-                          />
-
-                          {dynamicPlayUrl && (
-                            <a
-                              href={dynamicPlayUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="btn-kinetic flex-1 min-w-[115px] flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-600 hover:text-white text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 transition-colors text-xs font-bold min-h-[38px] whitespace-nowrap"
-                            >
-                              <GooglePlayLogo size={14} className="shrink-0" />
-                              <span>{t.projects.actions.playStore}</span>
-                            </a>
-                          )}
-
-                          {hasApkFile && (
-                            <button
-                              type="button"
-                              onClick={() => openApkModal(dynamicProject)}
-                              className="btn-kinetic flex-1 min-w-[115px] flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[#0284ff]/10 hover:bg-[#0284ff] hover:text-white text-[#0369a1] dark:text-[#38bdf8] border border-[#0284ff]/25 text-xs font-bold min-h-[38px] cursor-pointer whitespace-nowrap"
-                            >
-                              <Download size={13} className="shrink-0" />
-                              <span>{t.projects.actions.downloadApk}</span>
-                              {liveRelease?.apkSize ? (
-                                <span className="text-[10px] font-mono opacity-80 tabular-nums">
-                                  ({formatFileSize(liveRelease.apkSize)})
-                                </span>
-                              ) : null}
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </article>
-                  </RevealOnScroll>
-                );
-              })}
+              {enrichedFeaturedCards.map((entry, idx) => (
+                <FeaturedProjectCard
+                  key={entry.project.id}
+                  entry={entry}
+                  idx={idx}
+                  isHovered={hoveredCardId === entry.project.id}
+                  currentScreenIdx={cardScreenMap[entry.project.repoName] || 0}
+                  lang={lang}
+                  t={t}
+                  onHoverChange={setHoveredCardId}
+                  onScreenChange={handleScreenChange}
+                  onInspectProject={openProjectDetails}
+                  onWatchDemo={openVideoModal}
+                  onOpenApk={openApkModal}
+                />
+              ))}
             </div>
           )}
         </>
-        );
-      })()}
+      )}
 
       {/* TAB 2: LIVE GITHUB REPOSITORIES — 2 Balanced Cards Per Row Above Activity Heatmap */}
       {activeTab === 'github' && (
@@ -1130,7 +1096,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
               ))}
             </div>
           ) : filteredRepos.length === 0 ? (
-            <div className="p-12 text-center rounded-2xl bg-white/95 dark:bg-[#0f1117]/82 backdrop-blur-xl border border-slate-200 dark:border-white/10 my-6">
+            <div className="p-12 text-center rounded-2xl bg-white/98 dark:bg-[#0f1117]/95 border border-slate-200 dark:border-white/10 my-6">
               <FolderGit2 size={34} className="mx-auto text-slate-400 mb-3" />
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 {lang === 'ar'
@@ -1139,11 +1105,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
               </h3>
               <button
                 type="button"
-                onClick={() => {
-                  setFrameworkFilter('all');
-                  setSelectedLanguage('all');
-                  setRepoSearch('');
-                }}
+                onClick={handleResetAllFilters}
                 className="mt-4 px-4 py-2.5 min-h-[44px] rounded-xl bg-[#0284ff] text-white text-xs font-semibold hover:bg-[#0070e0] transition-colors cursor-pointer"
               >
                 {t.projects.resetFilters}
@@ -1151,249 +1113,22 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-7 w-full">
-              {filteredRepos.slice(0, visibleRepoCount).map((repo, idx) => {
-                const projectObj = getProjectFromRepo(repo);
-                const repoRelease = repoReleases[repo.name] || repoReleases[repo.name.toLowerCase()];
-                const hasReleaseOrApk = Boolean(
-                  projectObj.links.apkDownloadUrl ||
-                    repoRelease?.apkDownloadUrl ||
-                    (repoRelease?.hasRelease && repoRelease?.releaseUrl)
-                );
-
-                const dynamicRepoProject: Project = {
-                  ...projectObj,
-                  hasApk: hasReleaseOrApk,
-                  links: {
-                    ...projectObj.links,
-                    apkDownloadUrl: repoRelease?.apkDownloadUrl || projectObj.links.apkDownloadUrl,
-                    releaseUrl: repoRelease?.releaseUrl || projectObj.links.releaseUrl,
-                  },
-                };
-
-                const repoLiveMedia = liveMediaMap[repo.name] || liveMediaMap[repo.name.toLowerCase()];
-                const resolvedRepoLinks = resolveSmartProjectLinks(projectObj.links, repoLiveMedia);
-                const hasSmartMedia = resolvedRepoLinks.mode !== 'none';
-                const repoPlayUrl = resolvedRepoLinks.googlePlayUrl;
-
-                const repoTechTags = extractRepoTechTags({
-                  repoName: repo.name,
-                  language: repo.language,
-                  description: repo.description,
-                  topics: repo.topics,
-                  technologies: projectObj.technologies,
-                });
-
-                const pushedLabel = repo.pushed_at
-                  ? new Date(repo.pushed_at).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', {
-                      month: 'short',
-                      year: 'numeric',
-                    })
-                  : null;
-
-                const openThisRepo = () =>
-                  openProjectDetails(dynamicRepoProject, cardScreenMap[repo.name] || 0);
-
-                return (
-                  <RevealOnScroll
-                    key={repo.id}
-                    delay={Math.min((idx % 4) * 0.05, 0.18)}
-                    className="flex"
-                  >
-                    <article
-                      onMouseEnter={() => setHoveredCardId(repo.id)}
-                      onMouseLeave={() => setHoveredCardId(null)}
-                      className="card-shimmer w-full group relative rounded-2xl overflow-hidden bg-white/95 dark:bg-[#0f1117]/82 backdrop-blur-xl border border-slate-200/90 dark:border-white/[0.09] hover:border-[#0284ff]/55 dark:hover:border-[#0284ff]/65 flex flex-col justify-between transition-all duration-200 shadow-[0_8px_28px_rgba(15,23,42,0.06)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.05)] hover:shadow-[0_14px_34px_rgba(2,132,255,0.12)] dark:hover:shadow-[0_20px_48px_rgba(0,0,0,0.58),0_0_0_1px_rgba(2,132,255,0.22),inset_0_1px_0_rgba(255,255,255,0.08)] hover:-translate-y-1"
-                    >
-                    <div>
-                      {/* 1. Full 4:3 Unified Media Cover (Same Size as Project Cards) */}
-                      <ProjectCardCover
-                        repoName={repo.name}
-                        language={repo.language}
-                        coverUrl={repo.coverImageUrl}
-                        coverImages={repo.coverImages ?? repoLiveMedia?.coverImages}
-                        discoveredScreenshots={
-                          repo.discoveredScreenshots ?? repoLiveMedia?.discoveredScreenshots
-                        }
-                        isHighlight={Boolean(
-                          repoPlayUrl || hasSmartMedia || hasReleaseOrApk
-                        )}
-                        description={repo.description}
-                        topics={repo.topics}
-                        isCardHovered={hoveredCardId === repo.id}
-                        onInspect={openThisRepo}
-                        inspectAriaLabel={lang === 'ar' ? `معاينة ${repo.name}` : `Preview ${repo.name}`}
-                        onActiveScreenChange={(screenIdx) => {
-                          setCardScreenMap((prev) =>
-                            prev[repo.name] === screenIdx
-                              ? prev
-                              : { ...prev, [repo.name]: screenIdx }
-                          );
-                        }}
-                      />
-
-                      {/* 2. Unified Content Zone Matching Project Cards */}
-                      <div className="p-5 sm:p-6 space-y-2.5">
-                        {/* Title & Telemetry */}
-                        <div className="flex items-start justify-between gap-3">
-                          <button
-                            type="button"
-                            onClick={openThisRepo}
-                            className="text-start min-w-0 cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff]"
-                          >
-                            <h3 className="font-display text-xl sm:text-[22px] font-extrabold tracking-tight text-slate-900 dark:text-white group-hover:text-[#0369a1] dark:group-hover:text-[#38bdf8] transition-colors truncate">
-                              {repo.name}
-                            </h3>
-                          </button>
-
-                          <div className="flex items-center gap-2 text-xs font-mono shrink-0 text-slate-500 dark:text-slate-400 pt-1">
-                            <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-bold tabular-nums">
-                              <Star size={12} fill="currentColor" />
-                              {repo.stargazers_count}
-                            </span>
-                            {repoPlayUrl ? (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400">
-                                  <GooglePlayLogo size={12} className="shrink-0" />
-                                  Play Store
-                                </span>
-                              </>
-                            ) : hasReleaseOrApk ? (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span className="font-semibold text-[#0369a1] dark:text-[#38bdf8]">
-                                  APK
-                                </span>
-                              </>
-                            ) : null}
-                          </div>
-                        </div>
-
-                        {/* 2. Subtitle / Unboxed Single-Line Repo Metadata Line */}
-                        <div className="flex items-center gap-x-2 text-xs sm:text-[13px] font-semibold text-[#0369a1] dark:text-[#38bdf8] truncate min-h-[1.25rem]">
-                          {repo.language && (
-                            <span className="inline-flex items-center gap-1.5 shrink-0">
-                              <span
-                                className="w-2 h-2 rounded-full shrink-0"
-                                style={{ backgroundColor: getLanguageColor(repo.language) }}
-                              />
-                              <span>{repo.language}</span>
-                            </span>
-                          )}
-                          {pushedLabel && (
-                            <>
-                              {repo.language && (
-                                <span aria-hidden="true" className="text-slate-300 dark:text-slate-700 shrink-0">
-                                  ·
-                                </span>
-                              )}
-                              <span className="font-mono text-[11.5px] font-medium text-slate-600 dark:text-slate-400 truncate">
-                                {lang === 'ar' ? `تحديث ${pushedLabel}` : `Updated ${pushedLabel}`}
-                              </span>
-                            </>
-                          )}
-                          {repo.forks_count > 0 && (
-                            <>
-                              <span aria-hidden="true" className="text-slate-300 dark:text-slate-700 shrink-0">
-                                ·
-                              </span>
-                              <span className="inline-flex items-center gap-1 font-mono text-[11.5px] text-slate-600 dark:text-slate-400 tabular-nums shrink-0">
-                                <GitFork size={11} />
-                                {repo.forks_count}
-                              </span>
-                            </>
-                          )}
-                        </div>
-
-                        {/* 3. Summary */}
-                        <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2 min-h-[2.45rem]">
-                          {projectObj.description}
-                        </p>
-
-                        {/* 4. Clean Tech Metadata Strip */}
-                        <div className="pt-1 flex flex-wrap items-center gap-1.5 min-h-[28px]">
-                          {repoTechTags.slice(0, 3).map((tag, tagIdx) => (
-                            <TechIconBadge
-                              key={`${repo.id}-${tag.id}-${tagIdx}`}
-                              label={tag.label}
-                              id={tag.id}
-                              category={tag.category}
-                            />
-                          ))}
-                          {repoTechTags.length > 3 && (
-                            <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.06] text-[10px] text-slate-600 dark:text-slate-300 font-mono font-semibold border border-slate-200 dark:border-white/10 tabular-nums">
-                              +{repoTechTags.length - 3}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* 3. Unified Glass Action Bar Footer */}
-                    <div className="px-5 sm:px-6 py-4 mt-auto border-t border-slate-200/75 dark:border-white/[0.07] bg-slate-50/75 dark:bg-white/[0.02] space-y-2.5">
-                      <div className="grid grid-cols-2 gap-2.5">
-                        <button
-                          type="button"
-                          onClick={openThisRepo}
-                          className="btn-kinetic w-full flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#0284ff]/12 hover:bg-[#0284ff] hover:text-white text-[#0369a1] dark:text-[#38bdf8] font-semibold text-xs border border-[#0284ff]/30 transition-colors cursor-pointer min-h-[42px] whitespace-nowrap min-w-0"
-                        >
-                          <Eye size={14} className="shrink-0" />
-                          <span className="truncate">{t.projects.actions.viewSpecs}</span>
-                        </button>
-
-                        <a
-                          href={repo.html_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="btn-kinetic w-full flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-white dark:bg-white/[0.04] hover:bg-slate-100 dark:hover:bg-white/[0.1] text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-white/10 transition-colors text-xs font-semibold min-h-[42px] whitespace-nowrap min-w-0"
-                        >
-                          <Github size={14} className="shrink-0" />
-                          <span className="truncate">{t.projects.actions.sourceCode}</span>
-                        </a>
-                      </div>
-
-                      {(hasSmartMedia || repoPlayUrl || hasReleaseOrApk) && (
-                        <div className="flex flex-wrap items-center gap-2">
-                          <SmartDemoButtons
-                            resolved={resolvedRepoLinks}
-                            fullWidthOnRow
-                            onWatchDemo={(videoUrl) => openVideoModal(repo.name, videoUrl)}
-                          />
-
-                          {repoPlayUrl && (
-                            <a
-                              href={repoPlayUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="btn-kinetic flex-1 min-w-[115px] flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-600 hover:text-white text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 transition-colors text-xs font-bold min-h-[38px] whitespace-nowrap"
-                            >
-                              <GooglePlayLogo size={14} className="shrink-0" />
-                              <span>{t.projects.actions.playStore}</span>
-                            </a>
-                          )}
-
-                          {hasReleaseOrApk && (
-                            <button
-                              type="button"
-                              onClick={() => openApkModal(dynamicRepoProject)}
-                              className="btn-kinetic flex-1 min-w-[115px] flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[#0284ff]/10 hover:bg-[#0284ff] hover:text-white text-[#0369a1] dark:text-[#38bdf8] border border-[#0284ff]/25 transition-colors text-xs font-bold min-h-[38px] cursor-pointer whitespace-nowrap"
-                            >
-                              <Download size={13} className="shrink-0" />
-                              <span>{t.projects.actions.downloadApk}</span>
-                              {repoRelease?.apkSize ? (
-                                <span className="text-[10px] font-mono opacity-80 tabular-nums">
-                                  ({formatFileSize(repoRelease.apkSize)})
-                                </span>
-                              ) : null}
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </article>
-                  </RevealOnScroll>
-                );
-              })}
+              {enrichedRepoCards.map((entry, idx) => (
+                <GitHubRepoCard
+                  key={entry.repo.id}
+                  entry={entry}
+                  idx={idx}
+                  isHovered={hoveredCardId === entry.repo.id}
+                  currentScreenIdx={cardScreenMap[entry.repo.name] || 0}
+                  lang={lang}
+                  t={t}
+                  onHoverChange={setHoveredCardId}
+                  onScreenChange={handleScreenChange}
+                  onInspectProject={openProjectDetails}
+                  onWatchDemo={openVideoModal}
+                  onOpenApk={openApkModal}
+                />
+              ))}
             </div>
           )}
 
@@ -1473,7 +1208,7 @@ interface RevioSpotlightCardProps {
 
 const REVIO_SPOTLIGHT_SCREENS = VERIFIED_REPO_SCREENSHOTS.Revio.slice(0, 4);
 
-const RevioSpotlightCard: React.FC<RevioSpotlightCardProps> = ({
+const RevioSpotlightCard: React.FC<RevioSpotlightCardProps> = React.memo(({
   lang,
   t,
   liveMedia,
@@ -1488,9 +1223,18 @@ const RevioSpotlightCard: React.FC<RevioSpotlightCardProps> = ({
     preloadImageUrls(screens);
   }, [screens]);
 
+  const revioResolvedLinks = useMemo(
+    () =>
+      resolveSmartProjectLinks(
+        FEATURED_PROJECTS.find((p) => p.repoName === 'Revio')?.links,
+        liveMedia
+      ),
+    [liveMedia]
+  );
+
   return (
     <article
-      className="card-shimmer overflow-hidden mb-8 p-5 sm:p-7 rounded-3xl bg-white/95 dark:bg-[#0f1117]/84 backdrop-blur-xl border border-emerald-500/35 shadow-[0_12px_36px_rgba(15,23,42,0.08)] dark:shadow-[0_16px_44px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(255,255,255,0.05)] grid grid-cols-1 lg:grid-cols-12 gap-6 items-center"
+      className="card-shimmer overflow-hidden mb-8 p-5 sm:p-7 rounded-3xl bg-white/98 dark:bg-[#0f1117]/95 border border-emerald-500/35 shadow-[0_12px_36px_rgba(15,23,42,0.08)] dark:shadow-[0_16px_44px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(255,255,255,0.05)] grid grid-cols-1 lg:grid-cols-12 gap-6 items-center"
     >
       <div className="lg:col-span-7 space-y-3.5">
         <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-[13px]">
@@ -1541,10 +1285,7 @@ const RevioSpotlightCard: React.FC<RevioSpotlightCardProps> = ({
           </a>
 
           <SmartDemoButtons
-            resolved={resolveSmartProjectLinks(
-              FEATURED_PROJECTS.find((p) => p.repoName === 'Revio')?.links,
-              liveMedia
-            )}
+            resolved={revioResolvedLinks}
             stopPropagation={false}
             onWatchDemo={onWatchDemo}
           />
@@ -1608,5 +1349,502 @@ const RevioSpotlightCard: React.FC<RevioSpotlightCardProps> = ({
       </div>
     </article>
   );
-};
+});
+
+RevioSpotlightCard.displayName = 'RevioSpotlightCard';
+
+interface EnrichedFeaturedCardEntry {
+  project: Project;
+  dynamicProject: Project;
+  liveMedia?: any;
+  liveRelease?: any;
+  resolvedLinks: SmartProjectLinksResolution;
+  dynamicPlayUrl?: string;
+  hasApkFile: boolean;
+  matchingRepo?: GitHubRepo;
+  repoLanguage: string;
+  starCount: number | null;
+  techTags: TechTag[];
+}
+
+interface FeaturedProjectCardProps {
+  entry: EnrichedFeaturedCardEntry;
+  idx: number;
+  isHovered: boolean;
+  currentScreenIdx: number;
+  lang: 'en' | 'ar';
+  t: any;
+  onHoverChange: (id: string | number | null) => void;
+  onScreenChange: (repoName: string, screenIdx: number) => void;
+  onInspectProject: (project: Project, screenIdx: number) => void;
+  onWatchDemo: (projectName: string, videoUrl: string) => void;
+  onOpenApk: (project: Project) => void;
+}
+
+const FeaturedProjectCard: React.FC<FeaturedProjectCardProps> = React.memo(
+  ({
+    entry,
+    idx,
+    isHovered,
+    currentScreenIdx,
+    lang,
+    t,
+    onHoverChange,
+    onScreenChange,
+    onInspectProject,
+    onWatchDemo,
+    onOpenApk,
+  }) => {
+    const {
+      project,
+      dynamicProject,
+      liveMedia,
+      liveRelease,
+      resolvedLinks,
+      dynamicPlayUrl,
+      hasApkFile,
+      matchingRepo,
+      repoLanguage,
+      starCount,
+      techTags,
+    } = entry;
+
+    const handleInspect = useCallback(() => {
+      onInspectProject(dynamicProject, currentScreenIdx);
+    }, [onInspectProject, dynamicProject, currentScreenIdx]);
+
+    const handleScreenUpdate = useCallback(
+      (screenIdx: number) => onScreenChange(project.repoName, screenIdx),
+      [onScreenChange, project.repoName]
+    );
+
+    const handleDemo = useCallback(
+      (videoUrl: string) => onWatchDemo(project.name, videoUrl),
+      [onWatchDemo, project.name]
+    );
+
+    const handleApk = useCallback(
+      () => onOpenApk(dynamicProject),
+      [onOpenApk, dynamicProject]
+    );
+
+    return (
+      <RevealOnScroll delay={Math.min((idx % 4) * 0.05, 0.18)} className="flex">
+        <article
+          onMouseEnter={() => onHoverChange(project.id)}
+          onMouseLeave={() => onHoverChange(null)}
+          className="card-shimmer w-full group relative rounded-2xl overflow-hidden bg-white/98 dark:bg-[#0f1117]/95 border border-slate-200/90 dark:border-white/[0.09] hover:border-[#0284ff]/55 dark:hover:border-[#0284ff]/65 flex flex-col justify-between transition-all duration-200 shadow-[0_8px_28px_rgba(15,23,42,0.06)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.05)] hover:shadow-[0_14px_34px_rgba(2,132,255,0.12)] dark:hover:shadow-[0_20px_48px_rgba(0,0,0,0.58),0_0_0_1px_rgba(2,132,255,0.22),inset_0_1px_0_rgba(255,255,255,0.08)] hover:-translate-y-1"
+        >
+          <div>
+            <ProjectCardCover
+              repoName={project.repoName}
+              language={repoLanguage}
+              coverUrl={matchingRepo?.coverImageUrl || project.image}
+              coverImages={liveMedia?.coverImages ?? matchingRepo?.coverImages}
+              discoveredScreenshots={
+                liveMedia?.discoveredScreenshots ?? matchingRepo?.discoveredScreenshots
+              }
+              isHighlight={project.highlight}
+              description={project.description}
+              topics={project.technologies}
+              isCardHovered={isHovered}
+              onInspect={handleInspect}
+              inspectAriaLabel={lang === 'ar' ? `معاينة ${project.name}` : `Preview ${project.name}`}
+              onActiveScreenChange={handleScreenUpdate}
+            />
+
+            <div className="p-5 sm:p-6 space-y-2.5">
+              {/* 1. Title & Unboxed Telemetry Row */}
+              <div className="flex items-start justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={handleInspect}
+                  className="text-start min-w-0 cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff]"
+                >
+                  <h3 className="font-display text-xl sm:text-[22px] font-extrabold text-slate-900 dark:text-white group-hover:text-[#0369a1] dark:group-hover:text-[#38bdf8] transition-colors truncate">
+                    {project.name}
+                  </h3>
+                </button>
+                <div className="flex items-center gap-2 text-xs font-mono shrink-0 text-slate-500 dark:text-slate-400 pt-1">
+                  {starCount !== null && starCount > 0 && (
+                    <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-bold tabular-nums">
+                      <Star size={12} fill="currentColor" />
+                      {starCount}
+                    </span>
+                  )}
+                  {dynamicPlayUrl && (
+                    <>
+                      {starCount !== null && starCount > 0 && <span aria-hidden="true">·</span>}
+                      <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400">
+                        <GooglePlayLogo size={12} className="shrink-0" />
+                        Play Store
+                      </span>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {/* 2. Subtitle */}
+              <p className="text-xs sm:text-[13px] font-semibold text-[#0369a1] dark:text-[#38bdf8] line-clamp-1 min-h-[1.25rem]">
+                {project.subtitle}
+              </p>
+
+              {/* 3. Summary */}
+              <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2 min-h-[2.45rem]">
+                {project.description}
+              </p>
+
+              {/* 4. Clean Tech Stack Row */}
+              <div className="pt-1 flex flex-wrap items-center gap-1.5 min-h-[28px]">
+                {techTags.slice(0, 3).map((tag, tagIdx) => (
+                  <TechIconBadge
+                    key={`${project.id}-${tag.id}-${tagIdx}`}
+                    label={tag.label}
+                    id={tag.id}
+                    category={tag.category}
+                  />
+                ))}
+                {techTags.length > 3 && (
+                  <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.06] text-[10px] text-slate-600 dark:text-slate-300 font-mono font-semibold border border-slate-200 dark:border-white/10 tabular-nums">
+                    +{techTags.length - 3}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* 5. Unified Glass Action Footer */}
+          <div className="px-5 sm:px-6 py-4 mt-auto border-t border-slate-200/75 dark:border-white/[0.07] bg-slate-50/75 dark:bg-white/[0.02] space-y-2.5">
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={handleInspect}
+                className="btn-kinetic w-full flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#0284ff]/12 hover:bg-[#0284ff] hover:text-white text-[#0369a1] dark:text-[#38bdf8] font-semibold text-xs border border-[#0284ff]/30 transition-colors cursor-pointer min-h-[42px] whitespace-nowrap min-w-0"
+              >
+                <Eye size={14} className="shrink-0" />
+                <span className="truncate">{t.projects.actions.viewSpecs}</span>
+              </button>
+
+              {project.links.github && (
+                <a
+                  href={project.links.github}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-kinetic w-full flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-white dark:bg-white/[0.04] hover:bg-slate-100 dark:hover:bg-white/[0.1] text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-white/10 transition-colors text-xs font-semibold min-h-[42px] whitespace-nowrap min-w-0"
+                >
+                  <Github size={14} className="shrink-0" />
+                  <span className="truncate">{t.projects.actions.sourceCode}</span>
+                </a>
+              )}
+            </div>
+
+            {(resolvedLinks.mode !== 'none' || dynamicPlayUrl || hasApkFile) && (
+              <div className="flex flex-wrap items-center gap-2">
+                <SmartDemoButtons
+                  resolved={resolvedLinks}
+                  fullWidthOnRow
+                  onWatchDemo={handleDemo}
+                />
+
+                {dynamicPlayUrl && (
+                  <a
+                    href={dynamicPlayUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn-kinetic flex-1 min-w-[115px] flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-600 hover:text-white text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 transition-colors text-xs font-bold min-h-[38px] whitespace-nowrap"
+                  >
+                    <GooglePlayLogo size={14} className="shrink-0" />
+                    <span>{t.projects.actions.playStore}</span>
+                  </a>
+                )}
+
+                {hasApkFile && (
+                  <button
+                    type="button"
+                    onClick={handleApk}
+                    className="btn-kinetic flex-1 min-w-[115px] flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[#0284ff]/10 hover:bg-[#0284ff] hover:text-white text-[#0369a1] dark:text-[#38bdf8] border border-[#0284ff]/25 text-xs font-bold min-h-[38px] cursor-pointer whitespace-nowrap"
+                  >
+                    <Download size={13} className="shrink-0" />
+                    <span>{t.projects.actions.downloadApk}</span>
+                    {liveRelease?.apkSize ? (
+                      <span className="text-[10px] font-mono opacity-80 tabular-nums">
+                        ({formatFileSize(liveRelease.apkSize)})
+                      </span>
+                    ) : null}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </article>
+      </RevealOnScroll>
+    );
+  }
+);
+
+FeaturedProjectCard.displayName = 'FeaturedProjectCard';
+
+interface EnrichedGitHubRepoCardEntry {
+  repo: GitHubRepo;
+  projectObj: Project;
+  dynamicRepoProject: Project;
+  repoRelease?: any;
+  hasReleaseOrApk: boolean;
+  repoLiveMedia?: any;
+  resolvedRepoLinks: SmartProjectLinksResolution;
+  hasSmartMedia: boolean;
+  repoPlayUrl?: string;
+  repoTechTags: TechTag[];
+  pushedLabel: string | null;
+}
+
+interface GitHubRepoCardProps {
+  entry: EnrichedGitHubRepoCardEntry;
+  idx: number;
+  isHovered: boolean;
+  currentScreenIdx: number;
+  lang: 'en' | 'ar';
+  t: any;
+  onHoverChange: (id: string | number | null) => void;
+  onScreenChange: (repoName: string, screenIdx: number) => void;
+  onInspectProject: (project: Project, screenIdx: number) => void;
+  onWatchDemo: (projectName: string, videoUrl: string) => void;
+  onOpenApk: (project: Project) => void;
+}
+
+const GitHubRepoCard: React.FC<GitHubRepoCardProps> = React.memo(
+  ({
+    entry,
+    idx,
+    isHovered,
+    currentScreenIdx,
+    lang,
+    t,
+    onHoverChange,
+    onScreenChange,
+    onInspectProject,
+    onWatchDemo,
+    onOpenApk,
+  }) => {
+    const {
+      repo,
+      projectObj,
+      dynamicRepoProject,
+      repoRelease,
+      hasReleaseOrApk,
+      repoLiveMedia,
+      resolvedRepoLinks,
+      hasSmartMedia,
+      repoPlayUrl,
+      repoTechTags,
+      pushedLabel,
+    } = entry;
+
+    const handleInspect = useCallback(() => {
+      onInspectProject(dynamicRepoProject, currentScreenIdx);
+    }, [onInspectProject, dynamicRepoProject, currentScreenIdx]);
+
+    const handleScreenUpdate = useCallback(
+      (screenIdx: number) => onScreenChange(repo.name, screenIdx),
+      [onScreenChange, repo.name]
+    );
+
+    const handleDemo = useCallback(
+      (videoUrl: string) => onWatchDemo(repo.name, videoUrl),
+      [onWatchDemo, repo.name]
+    );
+
+    const handleApk = useCallback(
+      () => onOpenApk(dynamicRepoProject),
+      [onOpenApk, dynamicRepoProject]
+    );
+
+    return (
+      <RevealOnScroll delay={Math.min((idx % 4) * 0.05, 0.18)} className="flex">
+        <article
+          onMouseEnter={() => onHoverChange(repo.id)}
+          onMouseLeave={() => onHoverChange(null)}
+          className="card-shimmer w-full group relative rounded-2xl overflow-hidden bg-white/98 dark:bg-[#0f1117]/95 border border-slate-200/90 dark:border-white/[0.09] hover:border-[#0284ff]/55 dark:hover:border-[#0284ff]/65 flex flex-col justify-between transition-all duration-200 shadow-[0_8px_28px_rgba(15,23,42,0.06)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.05)] hover:shadow-[0_14px_34px_rgba(2,132,255,0.12)] dark:hover:shadow-[0_20px_48px_rgba(0,0,0,0.58),0_0_0_1px_rgba(2,132,255,0.22),inset_0_1px_0_rgba(255,255,255,0.08)] hover:-translate-y-1"
+        >
+          <div>
+            {/* 1. Full 4:3 Unified Media Cover */}
+            <ProjectCardCover
+              repoName={repo.name}
+              language={repo.language}
+              coverUrl={repo.coverImageUrl}
+              coverImages={repo.coverImages ?? repoLiveMedia?.coverImages}
+              discoveredScreenshots={
+                repo.discoveredScreenshots ?? repoLiveMedia?.discoveredScreenshots
+              }
+              isHighlight={Boolean(repoPlayUrl || hasSmartMedia || hasReleaseOrApk)}
+              description={repo.description}
+              topics={repo.topics}
+              isCardHovered={isHovered}
+              onInspect={handleInspect}
+              inspectAriaLabel={lang === 'ar' ? `معاينة ${repo.name}` : `Preview ${repo.name}`}
+              onActiveScreenChange={handleScreenUpdate}
+            />
+
+            {/* 2. Unified Content Zone */}
+            <div className="p-5 sm:p-6 space-y-2.5">
+              <div className="flex items-start justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={handleInspect}
+                  className="text-start min-w-0 cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff]"
+                >
+                  <h3 className="font-display text-xl sm:text-[22px] font-extrabold tracking-tight text-slate-900 dark:text-white group-hover:text-[#0369a1] dark:group-hover:text-[#38bdf8] transition-colors truncate">
+                    {repo.name}
+                  </h3>
+                </button>
+
+                <div className="flex items-center gap-2 text-xs font-mono shrink-0 text-slate-500 dark:text-slate-400 pt-1">
+                  <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-bold tabular-nums">
+                    <Star size={12} fill="currentColor" />
+                    {repo.stargazers_count}
+                  </span>
+                  {repoPlayUrl ? (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400">
+                        <GooglePlayLogo size={12} className="shrink-0" />
+                        Play Store
+                      </span>
+                    </>
+                  ) : hasReleaseOrApk ? (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-semibold text-[#0369a1] dark:text-[#38bdf8]">
+                        APK
+                      </span>
+                    </>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-x-2 text-xs sm:text-[13px] font-semibold text-[#0369a1] dark:text-[#38bdf8] truncate min-h-[1.25rem]">
+                {repo.language && (
+                  <span className="inline-flex items-center gap-1.5 shrink-0">
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: getLanguageColor(repo.language) }}
+                    />
+                    <span>{repo.language}</span>
+                  </span>
+                )}
+                {pushedLabel && (
+                  <>
+                    {repo.language && (
+                      <span aria-hidden="true" className="text-slate-300 dark:text-slate-700 shrink-0">
+                        ·
+                      </span>
+                    )}
+                    <span className="font-mono text-[11.5px] font-medium text-slate-600 dark:text-slate-400 truncate">
+                      {lang === 'ar' ? `تحديث ${pushedLabel}` : `Updated ${pushedLabel}`}
+                    </span>
+                  </>
+                )}
+                {repo.forks_count > 0 && (
+                  <>
+                    <span aria-hidden="true" className="text-slate-300 dark:text-slate-700 shrink-0">
+                      ·
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-mono text-[11.5px] text-slate-600 dark:text-slate-400 tabular-nums shrink-0">
+                      <GitFork size={11} />
+                      {repo.forks_count}
+                    </span>
+                  </>
+                )}
+              </div>
+
+              <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2 min-h-[2.45rem]">
+                {projectObj.description}
+              </p>
+
+              <div className="pt-1 flex flex-wrap items-center gap-1.5 min-h-[28px]">
+                {repoTechTags.slice(0, 3).map((tag, tagIdx) => (
+                  <TechIconBadge
+                    key={`${repo.id}-${tag.id}-${tagIdx}`}
+                    label={tag.label}
+                    id={tag.id}
+                    category={tag.category}
+                  />
+                ))}
+                {repoTechTags.length > 3 && (
+                  <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.06] text-[10px] text-slate-600 dark:text-slate-300 font-mono font-semibold border border-slate-200 dark:border-white/10 tabular-nums">
+                    +{repoTechTags.length - 3}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* 3. Unified Glass Action Bar Footer */}
+          <div className="px-5 sm:px-6 py-4 mt-auto border-t border-slate-200/75 dark:border-white/[0.07] bg-slate-50/75 dark:bg-white/[0.02] space-y-2.5">
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={handleInspect}
+                className="btn-kinetic w-full flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#0284ff]/12 hover:bg-[#0284ff] hover:text-white text-[#0369a1] dark:text-[#38bdf8] font-semibold text-xs border border-[#0284ff]/30 transition-colors cursor-pointer min-h-[42px] whitespace-nowrap min-w-0"
+              >
+                <Eye size={14} className="shrink-0" />
+                <span className="truncate">{t.projects.actions.viewSpecs}</span>
+              </button>
+
+              <a
+                href={repo.html_url}
+                target="_blank"
+                rel="noreferrer"
+                className="btn-kinetic w-full flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-white dark:bg-white/[0.04] hover:bg-slate-100 dark:hover:bg-white/[0.1] text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-white/10 transition-colors text-xs font-semibold min-h-[42px] whitespace-nowrap min-w-0"
+              >
+                <Github size={14} className="shrink-0" />
+                <span className="truncate">{t.projects.actions.sourceCode}</span>
+              </a>
+            </div>
+
+            {(hasSmartMedia || repoPlayUrl || hasReleaseOrApk) && (
+              <div className="flex flex-wrap items-center gap-2">
+                <SmartDemoButtons
+                  resolved={resolvedRepoLinks}
+                  fullWidthOnRow
+                  onWatchDemo={handleDemo}
+                />
+
+                {repoPlayUrl && (
+                  <a
+                    href={repoPlayUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn-kinetic flex-1 min-w-[115px] flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-600 hover:text-white text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 transition-colors text-xs font-bold min-h-[38px] whitespace-nowrap"
+                  >
+                    <GooglePlayLogo size={14} className="shrink-0" />
+                    <span>{t.projects.actions.playStore}</span>
+                  </a>
+                )}
+
+                {hasReleaseOrApk && (
+                  <button
+                    type="button"
+                    onClick={handleApk}
+                    className="btn-kinetic flex-1 min-w-[115px] flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[#0284ff]/10 hover:bg-[#0284ff] hover:text-white text-[#0369a1] dark:text-[#38bdf8] border border-[#0284ff]/25 transition-colors text-xs font-bold min-h-[38px] cursor-pointer whitespace-nowrap"
+                  >
+                    <Download size={13} className="shrink-0" />
+                    <span>{t.projects.actions.downloadApk}</span>
+                    {repoRelease?.apkSize ? (
+                      <span className="text-[10px] font-mono opacity-80 tabular-nums">
+                        ({formatFileSize(repoRelease.apkSize)})
+                      </span>
+                    ) : null}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </article>
+      </RevealOnScroll>
+    );
+  }
+);
+
+GitHubRepoCard.displayName = 'GitHubRepoCard';
 

@@ -403,7 +403,7 @@ const RevioShowcaseStageContent: React.FC<RevioShowcaseStageProps> = ({
     <TiltCard
       maxTilt={1.8}
       glareOpacity={0.06}
-      className="card-shimmer overflow-hidden w-full flex flex-col justify-between rounded-3xl border border-slate-200/90 dark:border-white/[0.1] hover:border-[#0284ff]/40 bg-white/95 dark:bg-[#0f1117]/88 backdrop-blur-xl p-5 sm:p-7 lg:p-9 shadow-xl shadow-slate-900/[0.04] dark:shadow-black/35 transition-colors"
+      className="card-shimmer overflow-hidden w-full flex flex-col justify-between rounded-3xl border border-slate-200/90 dark:border-white/[0.1] hover:border-[#0284ff]/40 bg-white/95 dark:bg-[#0f1117]/94 p-5 sm:p-7 lg:p-9 shadow-xl shadow-slate-900/[0.04] dark:shadow-black/35 transition-colors"
     >
       {/* Interactive Multi-App Switcher Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3.5 pb-4 sm:pb-5 border-b border-slate-200/80 dark:border-white/8">
@@ -664,13 +664,13 @@ const RevioShowcaseStageContent: React.FC<RevioShowcaseStageProps> = ({
       </div>
 
       {/* Contextual Bottom Action Bar */}
-      <div className="pt-3 border-t border-slate-200/80 dark:border-white/8 flex flex-wrap items-center justify-between gap-2">
+      <div className="pt-3 border-t border-slate-200/80 dark:border-white/8 flex flex-wrap items-center justify-between gap-2.5">
         {playUrl ? (
           <a
             href={playUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn-kinetic flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 min-h-[44px] sm:min-h-[38px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold whitespace-nowrap shadow-xs"
+            className="btn-kinetic w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-[38px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold whitespace-nowrap shadow-xs"
           >
             <GooglePlayLogo size={14} className="shrink-0" />
             <span>
@@ -684,9 +684,9 @@ const RevioShowcaseStageContent: React.FC<RevioShowcaseStageProps> = ({
             href={activeProject.links?.github || `https://github.com/ahmed-el-bialy/${activeProject.repoName}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn-kinetic flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 min-h-[44px] sm:min-h-[38px] rounded-xl bg-slate-900 dark:bg-white/10 hover:bg-[#0284ff] text-white text-xs font-bold whitespace-nowrap shadow-xs"
+            className="btn-kinetic w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-[38px] rounded-xl bg-slate-900 dark:bg-white/10 hover:bg-[#0284ff] text-white text-xs font-bold whitespace-nowrap shadow-xs"
           >
-            <ExternalLink size={13} />
+            <ExternalLink size={13} className="shrink-0" />
             <span>
               {lang === 'ar' ? `كود ${activeProject.name} على GitHub` : `${activeProject.name} on GitHub`}
             </span>
@@ -704,7 +704,7 @@ const RevioShowcaseStageContent: React.FC<RevioShowcaseStageProps> = ({
                 playlistUrl: playlistVideoUrl,
               });
             }}
-            className="btn-kinetic group/demo flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-[38px] rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white border border-rose-400/40 shadow-md shadow-rose-600/30 hover:shadow-lg hover:shadow-rose-500/40 text-xs font-bold whitespace-nowrap cursor-pointer active:scale-[0.97]"
+            className="btn-kinetic group/demo w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-[38px] rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white border border-rose-400/40 shadow-md shadow-rose-600/30 hover:shadow-lg hover:shadow-rose-500/40 text-xs font-bold whitespace-nowrap cursor-pointer active:scale-[0.97]"
           >
             <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-white/20 shrink-0 transition-transform duration-200 group-hover/demo:scale-110">
               <Play size={10} fill="currentColor" className="ms-0.5" />

@@ -396,7 +396,7 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({
                 <div className="flex items-start sm:items-center gap-4">
                   <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full p-[2px] bg-gradient-to-b from-[#38bdf8]/70 via-[#0284ff]/40 to-transparent shrink-0 shadow-md ring-1 ring-[#38bdf8]/25">
                     <img
-                      src={AHMED_CONFIG.avatarLocal || profile.avatarUrl}
+                      src={profile.avatarUrl || AHMED_CONFIG.avatarLocal}
                       alt={profile.name}
                       className="w-full h-full rounded-full object-cover object-center bg-[#0f1117]"
                     />

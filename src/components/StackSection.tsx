@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import {
   Layers,
   ChevronLeft,
@@ -257,7 +257,7 @@ final class Failure<T> extends AppResult<T> {
     categoryLabel: 'Local Storage',
     categoryLabelAr: 'التخزين المحلي السريع',
     roleShort: 'Offline NoSQL Store',
-    roleShortAr: 'تخزين محلي أوفلاين',
+    roleShortAr: 'تخزين محلي بدون إنترنت',
     highlightInApp: 'Revio Offline Flashcard CRUD',
     projectRepos: ['Revio'],
     description:
@@ -549,9 +549,9 @@ linter:
     name: 'Postman',
     category: 'tools',
     categoryLabel: 'Tooling',
-    categoryLabelAr: 'اختبار الـ APIs',
+    categoryLabelAr: 'اختبار واجهات APIs',
     roleShort: 'REST Payload Testing',
-    roleShortAr: 'اختبار واجهات الـ API',
+    roleShortAr: 'فحص استجابات API',
     highlightInApp: 'TMDB · WeatherAPI · DummyJSON',
     projectRepos: ['Movura', 'Sky-Cast', 'Vibrant-store'],
     description:
@@ -620,6 +620,96 @@ interface StackSectionProps {
   onExploreFullStack?: () => void;
   onInspectProject?: (project: Project, screenIndex?: number) => void;
 }
+
+interface StackTechTileProps {
+  tech: TechItem;
+  isLocked: boolean;
+  isInspected: boolean;
+  lang: 'en' | 'ar';
+  onHover: (id: string) => void;
+  onBlur: (id: string) => void;
+  onSelect: (id: string) => void;
+}
+
+const StackTechTile: React.FC<StackTechTileProps> = React.memo(
+  ({ tech, isLocked, isInspected, lang, onHover, onBlur, onSelect }) => {
+    const Logo = tech.LogoComponent;
+
+    return (
+      <button
+        type="button"
+        data-selected={isInspected ? 'true' : 'false'}
+        aria-pressed={isLocked}
+        aria-label={`${tech.name} — ${
+          lang === 'ar' ? tech.categoryLabelAr : tech.categoryLabel
+        }`}
+        onMouseEnter={() => onHover(tech.id)}
+        onFocus={() => onHover(tech.id)}
+        onBlur={() => onBlur(tech.id)}
+        onClick={() => onSelect(tech.id)}
+        style={
+          isInspected
+            ? {
+                borderColor: `rgba(${tech.glowRgb}, 0.52)`,
+                boxShadow: `0 12px 26px -12px rgba(${tech.glowRgb}, 0.28)`,
+              }
+            : undefined
+        }
+        className={`stack-logo-tile group relative overflow-hidden flex flex-col items-center justify-center gap-2.5 p-4 rounded-2xl border text-center cursor-pointer transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff] min-h-[116px] sm:min-h-[124px] ${
+          isInspected
+            ? 'bg-white dark:bg-[#131826]/95'
+            : 'bg-white/80 dark:bg-[#0f1117]/75 border-slate-200/85 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/20 hover:bg-white dark:hover:bg-[#131826]/90'
+        }`}
+      >
+        {/* Subtle Brand Wash on Hover / Selection */}
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 transition-opacity duration-200 ${
+            isInspected
+              ? 'opacity-100'
+              : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
+          }`}
+          style={{
+            background: `radial-gradient(circle at 50% 40%, rgba(${tech.glowRgb}, 0.14) 0%, transparent 72%)`,
+          }}
+        />
+
+        {/* Muted-to-Luminous Animated Logo Well */}
+        <div className="stack-tile-well relative z-10 w-12 h-12 rounded-xl flex items-center justify-center shrink-0">
+          <span
+            aria-hidden="true"
+            className={`stack-logo-halo absolute inset-0 rounded-xl pointer-events-none transition-opacity duration-200 ${
+              isInspected
+                ? 'opacity-100'
+                : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
+            }`}
+            style={{
+              background: `radial-gradient(circle, rgba(${tech.glowRgb}, 0.34) 0%, rgba(${tech.glowRgb}, 0.08) 65%, transparent 100%)`,
+              boxShadow: `0 0 24px rgba(${tech.glowRgb}, 0.3)`,
+            }}
+          />
+          <span className="stack-logo-glyph stack-muted-glyph relative z-10 flex items-center justify-center">
+            <Logo size={30} />
+          </span>
+        </div>
+
+        {/* Always-Visible Tech Name */}
+        <span
+          dir="ltr"
+          className={`stack-tile-name relative z-10 block w-full font-display text-[12px] font-bold truncate ${
+            isInspected
+              ? 'text-slate-950 dark:text-white'
+              : 'text-slate-700 dark:text-slate-300 group-hover:text-slate-950 dark:group-hover:text-white'
+          }`}
+        >
+          {tech.name}
+        </span>
+      </button>
+    );
+  }
+);
+
+StackTechTile.displayName = 'StackTechTile';
 
 export const StackSection: React.FC<StackSectionProps> = ({
   variant = 'full',
@@ -847,30 +937,49 @@ export const StackSection: React.FC<StackSectionProps> = ({
     };
   }, [inspectedTech, inspectorTab, isDark]);
 
-  const handleCycleTech = (direction: -1 | 1) => {
-    if (filteredTechs.length <= 1) return;
-    const baseIndex = inspectedIndex >= 0 ? inspectedIndex : 0;
-    const nextIndex = (baseIndex + direction + filteredTechs.length) % filteredTechs.length;
-    setHoveredToolId(null);
-    setSelectedToolId(filteredTechs[nextIndex].id);
-  };
+  const handleCycleTech = useCallback(
+    (direction: -1 | 1) => {
+      if (filteredTechs.length <= 1) return;
+      const baseIndex = inspectedIndex >= 0 ? inspectedIndex : 0;
+      const nextIndex = (baseIndex + direction + filteredTechs.length) % filteredTechs.length;
+      setHoveredToolId(null);
+      setSelectedToolId(filteredTechs[nextIndex].id);
+    },
+    [filteredTechs, inspectedIndex]
+  );
 
-  const handleResetFilters = () => {
+  const handleResetFilters = useCallback(() => {
     setActiveCategory('all');
     setSearchQuery('');
     setHoveredToolId(null);
-  };
+  }, []);
 
-  const handleCopyPattern = async (tech: TechItem) => {
-    const ok = await copyToClipboard(tech.codePattern.code);
-    if (!ok) return;
-    setCopiedId(tech.id);
-    showToast({
-      message: lang === 'ar' ? `تم نسخ نمط ${tech.name}` : `${tech.name} pattern copied`,
-      detail: tech.codePattern.fileName,
-    });
-    window.setTimeout(() => setCopiedId(null), 1800);
-  };
+  const handleHoverTech = useCallback((id: string) => {
+    setHoveredToolId(id);
+  }, []);
+
+  const handleBlurTech = useCallback((id: string) => {
+    setHoveredToolId((prev) => (prev === id ? null : prev));
+  }, []);
+
+  const handleSelectTech = useCallback((id: string) => {
+    setHoveredToolId(null);
+    setSelectedToolId(id);
+  }, []);
+
+  const handleCopyPattern = useCallback(
+    async (tech: TechItem) => {
+      const ok = await copyToClipboard(tech.codePattern.code);
+      if (!ok) return;
+      setCopiedId(tech.id);
+      showToast({
+        message: lang === 'ar' ? `تم نسخ نمط ${tech.name}` : `${tech.name} pattern copied`,
+        detail: tech.codePattern.fileName,
+      });
+      window.setTimeout(() => setCopiedId(null), 1800);
+    },
+    [lang, showToast]
+  );
 
   const InspectedLogo = inspectedTech?.LogoComponent;
   const formattedIndex =
@@ -922,7 +1031,7 @@ export const StackSection: React.FC<StackSectionProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               aria-label={t.stack.searchPlaceholder}
-              className="w-full py-2 rounded-xl bg-white/95 dark:bg-[#0f1117]/85 dark:backdrop-blur-md border border-slate-200/90 dark:border-white/10 text-sm text-slate-900 dark:text-[#f1f5f9] placeholder-slate-400 focus:outline-none focus:border-[#0284ff] focus-visible:ring-2 focus-visible:ring-[#0284ff]/40 transition-colors ps-10 pe-9 min-h-[42px]"
+              className="w-full py-2 rounded-xl bg-white/95 dark:bg-[#0f1117]/95 border border-slate-200/90 dark:border-white/10 text-sm text-slate-900 dark:text-[#f1f5f9] placeholder-slate-400 focus:outline-none focus:border-[#0284ff] focus-visible:ring-2 focus-visible:ring-[#0284ff]/40 transition-colors ps-10 pe-9 min-h-[42px]"
             />
             {searchQuery.trim().length > 0 && (
               <button
@@ -955,7 +1064,7 @@ export const StackSection: React.FC<StackSectionProps> = ({
 
       {/* Unified Segmented Category Filter Strip (Available in Both Overview & Experience Views) */}
       <RevealOnScroll delay={0.02} className="mb-6">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1.5 rounded-2xl bg-slate-100/90 dark:bg-[#0f1117]/85 dark:backdrop-blur-md border border-slate-200/90 dark:border-white/10 w-full">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1.5 rounded-2xl bg-slate-100/95 dark:bg-[#0f1117]/95 border border-slate-200/90 dark:border-white/10 w-full">
           {filterTabs.map((tab) => {
             const isActive = activeCategory === tab.id;
             return (
@@ -1018,89 +1127,18 @@ export const StackSection: React.FC<StackSectionProps> = ({
             </div>
           ) : (
             <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 gap-3">
-              {filteredTechs.map((tech) => {
-                const Logo = tech.LogoComponent;
-                const isLocked = activeLockedTech?.id === tech.id;
-                const isInspected = inspectedTech?.id === tech.id;
-
-                return (
-                  <button
-                    key={tech.id}
-                    type="button"
-                    data-selected={isInspected ? 'true' : 'false'}
-                    aria-pressed={isLocked}
-                    aria-label={`${tech.name} — ${
-                      lang === 'ar' ? tech.categoryLabelAr : tech.categoryLabel
-                    }`}
-                    onMouseEnter={() => setHoveredToolId(tech.id)}
-                    onFocus={() => setHoveredToolId(tech.id)}
-                    onBlur={() =>
-                      setHoveredToolId((prev) => (prev === tech.id ? null : prev))
-                    }
-                    onClick={() => {
-                      setHoveredToolId(null);
-                      setSelectedToolId(tech.id);
-                    }}
-                    style={
-                      isInspected
-                        ? {
-                            borderColor: `rgba(${tech.glowRgb}, 0.52)`,
-                            boxShadow: `0 12px 26px -12px rgba(${tech.glowRgb}, 0.28)`,
-                          }
-                        : undefined
-                    }
-                    className={`stack-logo-tile group relative overflow-hidden flex flex-col items-center justify-center gap-2.5 p-4 rounded-2xl border text-center cursor-pointer transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff] min-h-[116px] sm:min-h-[124px] ${
-                      isInspected
-                        ? 'bg-white dark:bg-[#131826]/95'
-                        : 'bg-white/80 dark:bg-[#0f1117]/75 border-slate-200/85 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/20 hover:bg-white dark:hover:bg-[#131826]/90'
-                    }`}
-                  >
-                    {/* Subtle Brand Wash on Hover / Selection */}
-                    <span
-                      aria-hidden="true"
-                      className={`pointer-events-none absolute inset-0 transition-opacity duration-200 ${
-                        isInspected
-                          ? 'opacity-100'
-                          : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
-                      }`}
-                      style={{
-                        background: `radial-gradient(circle at 50% 40%, rgba(${tech.glowRgb}, 0.14) 0%, transparent 72%)`,
-                      }}
-                    />
-
-                    {/* Muted-to-Luminous Animated Logo Well */}
-                    <div className="stack-tile-well relative z-10 w-12 h-12 rounded-xl flex items-center justify-center shrink-0">
-                      <span
-                        aria-hidden="true"
-                        className={`stack-logo-halo absolute inset-0 rounded-xl pointer-events-none transition-opacity duration-200 ${
-                          isInspected
-                            ? 'opacity-100'
-                            : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
-                        }`}
-                        style={{
-                          background: `radial-gradient(circle, rgba(${tech.glowRgb}, 0.34) 0%, rgba(${tech.glowRgb}, 0.08) 65%, transparent 100%)`,
-                          boxShadow: `0 0 24px rgba(${tech.glowRgb}, 0.3)`,
-                        }}
-                      />
-                      <span className="stack-logo-glyph stack-muted-glyph relative z-10 flex items-center justify-center">
-                        <Logo size={30} />
-                      </span>
-                    </div>
-
-                    {/* Always-Visible Tech Name */}
-                    <span
-                      dir="ltr"
-                      className={`stack-tile-name relative z-10 block w-full font-display text-[12px] font-bold truncate ${
-                        isInspected
-                          ? 'text-slate-950 dark:text-white'
-                          : 'text-slate-700 dark:text-slate-300 group-hover:text-slate-950 dark:group-hover:text-white'
-                      }`}
-                    >
-                      {tech.name}
-                    </span>
-                  </button>
-                );
-              })}
+              {filteredTechs.map((tech) => (
+                <StackTechTile
+                  key={tech.id}
+                  tech={tech}
+                  isLocked={activeLockedTech?.id === tech.id}
+                  isInspected={inspectedTech?.id === tech.id}
+                  lang={lang}
+                  onHover={handleHoverTech}
+                  onBlur={handleBlurTech}
+                  onSelect={handleSelectTech}
+                />
+              ))}
             </div>
           )}
         </div>
@@ -1109,7 +1147,7 @@ export const StackSection: React.FC<StackSectionProps> = ({
         <aside aria-live="polite" className="lg:col-span-5 lg:sticky lg:top-24 w-full">
           {inspectedTech && InspectedLogo ? (
             <div
-              className="stack-inspector-card relative overflow-hidden rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white/95 dark:bg-[#0f1117]/90 dark:backdrop-blur-xl p-5 sm:p-6 transition-colors duration-200"
+              className="stack-inspector-card relative overflow-hidden rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white/98 dark:bg-[#0f1117]/96 p-5 sm:p-6 transition-colors duration-200"
               style={{
                 boxShadow: `0 18px 42px -24px rgba(${inspectedTech.glowRgb}, 0.28)`,
               }}

@@ -1,6 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { GraduationCap, Globe, Sparkles, ArrowRight, Compass, HeartHandshake, Lightbulb, Repeat2 } from 'lucide-react';
+import { GraduationCap, Globe, ArrowRight, Compass, HeartHandshake, Lightbulb, Hammer } from 'lucide-react';
 import { AHMED_CONFIG } from '../data/config';
 import { LANGUAGES_DATA, EDUCATION_DATA, AHMED_PROFILE } from '../data/portfolioData';
 import { BrandLogoMark } from './BrandLogoMark';
@@ -8,6 +8,12 @@ import { ImageWithSkeleton } from './ImageWithSkeleton';
 import { RevealOnScroll, SectionReveal, StaggerGroup, StaggerItem } from './RevealOnScroll';
 import { useLanguage } from '../context/LanguageContext';
 import { getTechIconInfo } from './TechLogos';
+import { PortraitDissolveEffect } from './PortraitDissolveEffect';
+import { CinemaCelebrationCurtain, fireFourthWallConfetti } from './CinemaCelebrationCurtain';
+import {
+  AUTO_REVERT_PORTRAIT_MS,
+  resolvePortraitSnapToggle,
+} from '../utils/fourthWallEffects';
 
 interface AboutSectionProps {
   avatarUrl?: string;
@@ -21,153 +27,196 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
   const { lang, dir } = useLanguage();
   const prefersReducedMotion = useReducedMotion();
   const aboutFieldRef = useRef<HTMLElement>(null);
-  const [tapCount, setTapCount] = useState(0);
+  const [isPortraitRevealed, setIsPortraitRevealed] = useState(false);
+  const [shatterTapCount, setShatterTapCount] = useState(0);
+  const [dissolvingFrom, setDissolvingFrom] = useState<'artwork' | 'photo' | null>(null);
+  const [dissolveBurstKey, setDissolveBurstKey] = useState(0);
+  const [microShakeKey, setMicroShakeKey] = useState(0);
   const [eggTriggered, setEggTriggered] = useState(false);
-  const [isPortraitFlipped, setIsPortraitFlipped] = useState(false);
   const [beatPulses, setBeatPulses] = useState<number[]>([]);
   const [avatarFailedRemote, setAvatarFailedRemote] = useState(false);
+  const cinemaOpenDelayRef = useRef<number | null>(null);
   const eggTimerRef = useRef<number | null>(null);
+  const dissolveTimerRef = useRef<number | null>(null);
   const confettiTimersRef = useRef<number[]>([]);
+  const resolvedAvatarSrc = !avatarFailedRemote
+    ? avatarUrl || AHMED_PROFILE.avatarUrl || AHMED_CONFIG.avatarLocal
+    : AHMED_PROFILE.avatarLocalUrl || AHMED_CONFIG.avatarLocal || '/profile-avatar.jpg';
   const illustratedAvatarSrc = AHMED_CONFIG.illustratedAvatarLocal;
-  const resolvedAvatarSrc =
-    !avatarFailedRemote
-      ? AHMED_CONFIG.avatarLocal || avatarUrl || AHMED_PROFILE.avatarUrl
-      : avatarUrl || AHMED_PROFILE.avatarLocalUrl || AHMED_PROFILE.avatarUrl;
 
   useEffect(() => {
     return () => {
+      if (cinemaOpenDelayRef.current) {
+        window.clearTimeout(cinemaOpenDelayRef.current);
+      }
       if (eggTimerRef.current) {
         window.clearTimeout(eggTimerRef.current);
+      }
+      if (dissolveTimerRef.current) {
+        window.clearTimeout(dissolveTimerRef.current);
       }
       confettiTimersRef.current.forEach((t) => window.clearTimeout(t));
       confettiTimersRef.current = [];
     };
   }, []);
 
-  const handleAvatarEasterEgg = async () => {
-    if (!prefersReducedMotion) {
-      const pulseId = Date.now() + Math.random();
-      setBeatPulses((prev) => [...prev.slice(-3), pulseId]);
-      confettiTimersRef.current.push(
-        window.setTimeout(() => {
-          setBeatPulses((prev) => prev.filter((id) => id !== pulseId));
-        }, 900)
-      );
-    }
-
-    setIsPortraitFlipped((prev) => !prev);
-
-    const next = tapCount + 1;
-    setTapCount(next);
-    if (next >= 3) {
-      setIsPortraitFlipped(true);
-      setTapCount(0);
-      setEggTriggered(true);
-      confettiTimersRef.current.forEach((t) => window.clearTimeout(t));
-      confettiTimersRef.current = [];
-
-      try {
-        const { default: confetti } = await import('canvas-confetti');
-        const palette = ['#0284ff', '#38bdf8', '#10B981', '#F59E0B', '#ffffff'];
-
-        // Wave 1: Full-viewport center & side launch
-        confetti({
-          particleCount: 110,
-          spread: 115,
-          startVelocity: 46,
-          scalar: 1.05,
-          origin: { x: 0.5, y: 0.25 },
-          colors: palette,
-          zIndex: 9999,
-        });
-        confetti({
-          particleCount: 65,
-          angle: 60,
-          spread: 75,
-          startVelocity: 50,
-          origin: { x: 0.08, y: 0.55 },
-          colors: palette,
-          zIndex: 9999,
-        });
-        confetti({
-          particleCount: 65,
-          angle: 120,
-          spread: 75,
-          startVelocity: 50,
-          origin: { x: 0.92, y: 0.55 },
-          colors: palette,
-          zIndex: 9999,
-        });
-
-        // Wave 2: Delayed top-screen cascading celebration shower
-        confettiTimersRef.current.push(
-          window.setTimeout(() => {
-            confetti({
-              particleCount: 95,
-              spread: 140,
-              startVelocity: 38,
-              gravity: 0.85,
-              origin: { x: 0.35, y: 0.12 },
-              colors: palette,
-              zIndex: 9999,
-            });
-            confetti({
-              particleCount: 95,
-              spread: 140,
-              startVelocity: 38,
-              gravity: 0.85,
-              origin: { x: 0.65, y: 0.12 },
-              colors: palette,
-              zIndex: 9999,
-            });
-          }, 260)
-        );
-      } catch {
-        // Ignore if confetti fails to load
-      }
-      if (eggTimerRef.current) {
-        window.clearTimeout(eggTimerRef.current);
-      }
-      eggTimerRef.current = window.setTimeout(() => setEggTriggered(false), 4500);
-    }
+  const emitBeatPulse = () => {
+    if (prefersReducedMotion) return;
+    const pulseId = Date.now() + Math.random();
+    setBeatPulses((prev) => [...prev.slice(-3), pulseId]);
+    confettiTimersRef.current.push(
+      window.setTimeout(() => {
+        setBeatPulses((prev) => prev.filter((id) => id !== pulseId));
+      }, 900)
+    );
   };
 
-  const humanPillars =
-    lang === 'ar'
-      ? [
-          {
-            icon: Compass,
-            title: 'الفضول أولاً',
-            desc: 'أسأل دائماً: كيف سيشعر الشخص وهو يستخدم هذا التطبيق لأول مرة؟ قبل كتابة أي سطر كود.',
-          },
-          {
-            icon: HeartHandshake,
-            title: 'المنتج للإنسان',
-            desc: 'التقنية وسيلة؛ هدفي أن يشعر المستخدم بالراحة والبساطة دون أي تعقيد أو تشتيت.',
-          },
-          {
-            icon: Lightbulb,
-            title: 'تعلّم مستمر',
-            desc: 'أجمع بين دراسة الذكاء الاصطناعي وتجربة أفكار جديدة في اللغات والموسيقى والرياضة.',
-          },
-        ]
-      : [
-          {
-            icon: Compass,
-            title: 'Curiosity First',
-            desc: 'Asking “how will this actually feel in someone’s hands?” before opening the editor.',
-          },
-          {
-            icon: HeartHandshake,
-            title: 'Built for People',
-            desc: 'Technology is just the medium—the real craft is removing friction from daily life.',
-          },
-          {
-            icon: Lightbulb,
-            title: 'Always Learning',
-            desc: 'Blending AI university studies with reading, language drills, music, and teamwork.',
-          },
-        ];
+  const triggerSnapDissolve = (fromFace: 'artwork' | 'photo') => {
+    if (prefersReducedMotion) return;
+    setDissolvingFrom(fromFace);
+    setDissolveBurstKey((k) => k + 1);
+    if (dissolveTimerRef.current) {
+      window.clearTimeout(dissolveTimerRef.current);
+    }
+    dissolveTimerRef.current = window.setTimeout(() => {
+      setDissolvingFrom(null);
+    }, 1150);
+  };
+
+  // Auto-revert revealed headshot back to default artwork after idle period
+  useEffect(() => {
+    if (!isPortraitRevealed || eggTriggered) return;
+    const revertTimer = window.setTimeout(() => {
+      setIsPortraitRevealed(false);
+      triggerSnapDissolve('photo');
+    }, AUTO_REVERT_PORTRAIT_MS);
+    return () => window.clearTimeout(revertTimer);
+  }, [isPortraitRevealed, eggTriggered, dissolveBurstKey]);
+
+  const closeAboutCinema = useCallback(() => {
+    if (cinemaOpenDelayRef.current) {
+      window.clearTimeout(cinemaOpenDelayRef.current);
+      cinemaOpenDelayRef.current = null;
+    }
+    if (eggTimerRef.current) {
+      window.clearTimeout(eggTimerRef.current);
+      eggTimerRef.current = null;
+    }
+    setEggTriggered(false);
+  }, []);
+
+  const handleAboutPortraitToggle = useCallback(() => {
+    emitBeatPulse();
+    const fromFace: 'artwork' | 'photo' = isPortraitRevealed ? 'photo' : 'artwork';
+    const nextTapCount = shatterTapCount + 1;
+    setShatterTapCount(nextTapCount);
+
+    const result = resolvePortraitSnapToggle(isPortraitRevealed, true, nextTapCount);
+
+    setIsPortraitRevealed(result.nextRevealed);
+    setMicroShakeKey((k) => k + 1);
+
+    if (result.shouldDissolve) {
+      triggerSnapDissolve(fromFace);
+    }
+
+    if (cinemaOpenDelayRef.current) {
+      window.clearTimeout(cinemaOpenDelayRef.current);
+      cinemaOpenDelayRef.current = null;
+    }
+    if (eggTimerRef.current) {
+      window.clearTimeout(eggTimerRef.current);
+      eggTimerRef.current = null;
+    }
+
+    if (result.triggerCinema) {
+      const revealDelayMs = prefersReducedMotion ? 0 : 420;
+      cinemaOpenDelayRef.current = window.setTimeout(async () => {
+        cinemaOpenDelayRef.current = null;
+        setEggTriggered(true);
+        await fireFourthWallConfetti(prefersReducedMotion);
+        if (eggTimerRef.current) {
+          window.clearTimeout(eggTimerRef.current);
+        }
+        eggTimerRef.current = window.setTimeout(() => {
+          eggTimerRef.current = null;
+          setEggTriggered(false);
+        }, 5800);
+      }, revealDelayMs);
+    } else {
+      setEggTriggered(false);
+    }
+  }, [isPortraitRevealed, shatterTapCount, prefersReducedMotion]);
+
+  const humanPillars = useMemo(
+    () =>
+      lang === 'ar'
+        ? [
+            {
+              icon: Compass,
+              title: 'الفضول أولاً',
+              desc: 'أسأل دائماً: كيف سيشعر الشخص وهو يستخدم هذا التطبيق لأول مرة؟ قبل كتابة أي سطر كود.',
+            },
+            {
+              icon: HeartHandshake,
+              title: 'المنتج للإنسان',
+              desc: 'التقنية وسيلة؛ هدفي أن يشعر المستخدم بالراحة والبساطة دون أي تعقيد أو تشتيت.',
+            },
+            {
+              icon: Lightbulb,
+              title: 'تعلّم مستمر',
+              desc: 'أجمع بين دراسة الذكاء الاصطناعي وتجربة أفكار جديدة في اللغات والموسيقى والرياضة.',
+            },
+          ]
+        : [
+            {
+              icon: Compass,
+              title: 'Curiosity First',
+              desc: 'Asking “how will this actually feel in someone’s hands?” before opening the editor.',
+            },
+            {
+              icon: HeartHandshake,
+              title: 'Built for People',
+              desc: 'Technology is just the medium—the real craft is removing friction from daily life.',
+            },
+            {
+              icon: Lightbulb,
+              title: 'Always Learning',
+              desc: 'Blending AI university studies with reading, language drills, music, and teamwork.',
+            },
+          ],
+    [lang]
+  );
+
+  const skillMatrixGroups = useMemo(
+    () => [
+      {
+        domain: lang === 'ar' ? 'نواة الموبايل' : 'Mobile Core',
+        items: ['Flutter', 'Dart (OOP)', 'Slivers & RTL'],
+        accent: 'text-[#0369a1] dark:text-[#38bdf8]',
+        dot: 'bg-[#0284ff] dark:bg-[#38bdf8]',
+      },
+      {
+        domain: lang === 'ar' ? 'الحالة والتخزين' : 'State & Offline',
+        items: ['BLoC / Cubit', 'Hive NoSQL', 'SharedPrefs'],
+        accent: 'text-emerald-600 dark:text-emerald-400',
+        dot: 'bg-emerald-500',
+      },
+      {
+        domain: lang === 'ar' ? 'الشبكات والبيانات' : 'APIs & Cloud',
+        items: ['Dio & Retrofit', 'REST / TMDB', 'Firebase Auth'],
+        accent: 'text-amber-600 dark:text-amber-400',
+        dot: 'bg-amber-500',
+      },
+      {
+        domain: lang === 'ar' ? 'الأسس والذكاء الاصطناعي' : 'AI & CS Base',
+        items: ['Clean Arch', 'Python & C++', 'Design Patterns'],
+        accent: 'text-violet-600 dark:text-violet-400',
+        dot: 'bg-violet-500',
+      },
+    ],
+    [lang]
+  );
 
   return (
     <section
@@ -198,15 +247,11 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
           {/* 1. Headshot + Side-by-Side Brand Logo & Display Name */}
           <div className="lg:col-span-5 flex items-center gap-3.5 sm:gap-4 min-w-0">
-            <div className="shrink-0 flex flex-col items-center gap-1.5">
+            <div className="shrink-0 flex flex-col items-center gap-2.5">
               <div className="relative flex items-center justify-center">
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute -inset-3 rounded-full bg-[radial-gradient(circle,rgba(2,132,255,0.22)_0%,transparent_72%)] blur-md"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -inset-2 rounded-full border border-[#0284ff]/20 dark:border-[#38bdf8]/25"
+                  className="pointer-events-none absolute -inset-3 rounded-full bg-[radial-gradient(circle,rgba(2,132,255,0.22)_0%,transparent_72%)]"
                 />
                 <AnimatePresence>
                   {beatPulses.map((pulseId) => (
@@ -232,105 +277,125 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                 </AnimatePresence>
                 <button
                   type="button"
-                  onClick={handleAvatarEasterEgg}
-                  aria-pressed={isPortraitFlipped}
-                  className="group relative w-[88px] h-[88px] sm:w-[108px] sm:h-[108px] rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff] active:scale-95 transition-transform duration-150"
-                  style={{ perspective: 900 }}
+                  onClick={handleAboutPortraitToggle}
+                  aria-pressed={isPortraitRevealed}
+                  data-testid="about-portrait-trigger"
+                  className="relative group w-[88px] h-[88px] sm:w-[104px] sm:h-[104px] rounded-full shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff] active:scale-95 transition-transform duration-150"
                   aria-label={
                     lang === 'ar'
-                      ? 'صورة أحمد البيلي (اضغط لقلب الصورة — و3 نقرات للاحتفال)'
-                      : 'Ahmed El-Bialy portrait (tap to flip, tap 3 times to celebrate)'
+                      ? isPortraitRevealed
+                        ? 'صورة أحمد البيلي — اضغط للعودة إلى الرسمة التوضيحية'
+                        : 'صورة أحمد البيلي — اضغط للكشف عن الصورة الاحترافية والرسالة'
+                      : isPortraitRevealed
+                      ? 'Ahmed El-Bialy portrait — click to snap-dissolve back to artwork'
+                      : 'Ahmed El-Bialy portrait — click to snap-dissolve into real photo and message'
                   }
                 >
                   <motion.div
-                    animate={{ rotateY: isPortraitFlipped ? 180 : 0 }}
+                    key={`shake-${microShakeKey}`}
+                    initial={
+                      microShakeKey > 0 && !prefersReducedMotion
+                        ? { x: -3, rotate: -1.8, scale: 0.97 }
+                        : false
+                    }
+                    animate={{ x: 0, rotate: 0, scale: 1 }}
                     transition={
                       prefersReducedMotion
-                        ? { duration: 0.15 }
-                        : { type: 'spring', stiffness: 220, damping: 24 }
+                        ? { duration: 0.12 }
+                        : { type: 'spring', stiffness: 460, damping: 18 }
                     }
-                    style={{ transformStyle: 'preserve-3d' }}
                     className="relative w-full h-full rounded-full"
                   >
-                    {/* FRONT FACE: Illustrated Avatar */}
+                    {/* Base Active Portrait Face */}
                     <span
-                      style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}
-                      className="absolute inset-0 rounded-full p-[2px] bg-gradient-to-b from-[#38bdf8]/65 via-[#0284ff]/35 to-transparent shadow-lg shadow-[#0284ff]/20 ring-1 ring-[#38bdf8]/25"
+                      className={`absolute inset-0 rounded-full p-[2px] bg-gradient-to-b shadow-lg transition-colors duration-300 ${
+                        isPortraitRevealed
+                          ? 'from-emerald-400/80 via-[#0284ff]/45 to-transparent shadow-[#0284ff]/25'
+                          : 'from-[#38bdf8]/75 via-[#0284ff]/35 to-transparent shadow-[#0284ff]/20'
+                      }`}
                     >
-                      <span className="relative block w-full h-full rounded-full overflow-hidden bg-slate-100 dark:bg-[#131926]">
-                        <img
-                          src={illustratedAvatarSrc}
-                          alt={
-                            lang === 'ar'
-                              ? `${AHMED_CONFIG.name[lang]} — الرسمة التوضيحية`
-                              : `${AHMED_CONFIG.name[lang]} — Illustrated Avatar`
-                          }
-                          loading="eager"
-                          decoding="async"
-                          className="w-full h-full object-cover object-center"
-                        />
+                      <span className="relative block w-full h-full rounded-full overflow-hidden bg-slate-900 dark:bg-[#0f1117]">
+                        {isPortraitRevealed ? (
+                          <ImageWithSkeleton
+                            src={resolvedAvatarSrc}
+                            alt={AHMED_CONFIG.name[lang]}
+                            loading="eager"
+                            fetchPriority="high"
+                            onLoadError={() => {
+                              if (!avatarFailedRemote && (AHMED_PROFILE.avatarLocalUrl || AHMED_CONFIG.avatarLocal)) {
+                                setAvatarFailedRemote(true);
+                              }
+                            }}
+                            className="w-full h-full object-cover object-center brightness-[1.04] contrast-[1.02] group-hover:scale-105 transition-transform duration-300"
+                          />
+                        ) : (
+                          <img
+                            src={illustratedAvatarSrc}
+                            alt={
+                              lang === 'ar'
+                                ? `${AHMED_CONFIG.name[lang]} — الرسمة التوضيحية`
+                                : `${AHMED_CONFIG.name[lang]} — Illustrated Artwork`
+                            }
+                            loading="eager"
+                            className="w-full h-full object-cover object-center brightness-[1.03] contrast-[1.02] group-hover:scale-105 transition-transform duration-300"
+                          />
+                        )}
+
                         <span
                           aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 rounded-full shadow-[inset_0_0_16px_rgba(8,9,13,0.28)] bg-gradient-to-t from-[#08090d]/25 via-transparent to-transparent"
+                          className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-inset ring-white/25"
                         />
                       </span>
                     </span>
 
-                    {/* BACK FACE: Real Suit Headshot */}
-                    <span
-                      style={{
-                        backfaceVisibility: 'hidden',
-                        WebkitBackfaceVisibility: 'hidden',
-                        transform: 'rotateY(180deg)',
-                      }}
-                      className="absolute inset-0 rounded-full p-[2px] bg-gradient-to-b from-emerald-400/70 via-[#0284ff]/45 to-transparent shadow-lg shadow-[#0284ff]/25 ring-1 ring-emerald-400/30"
-                    >
-                      <span className="relative block w-full h-full rounded-full overflow-hidden bg-[#0f1117]">
-                        <ImageWithSkeleton
-                          src={resolvedAvatarSrc}
-                          alt={AHMED_CONFIG.name[lang]}
-                          loading="eager"
-                          fetchPriority="high"
-                          onLoadError={() => {
-                            if (!avatarFailedRemote && (avatarUrl || AHMED_PROFILE.avatarLocalUrl)) {
-                              setAvatarFailedRemote(true);
-                            }
-                          }}
-                          className="w-full h-full object-cover object-center"
-                        />
-                        <span
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 rounded-full shadow-[inset_0_0_16px_rgba(8,9,13,0.38)] bg-gradient-to-t from-[#08090d]/32 via-transparent to-transparent"
-                        />
-                      </span>
-                    </span>
+                    {/* Avengers Thanos-Snap Disintegration Overlay */}
+                    {dissolvingFrom && (
+                      <PortraitDissolveEffect
+                        outgoingImageSrc={
+                          dissolvingFrom === 'artwork'
+                            ? illustratedAvatarSrc
+                            : resolvedAvatarSrc
+                        }
+                        burstKey={dissolveBurstKey}
+                        reducedMotion={Boolean(prefersReducedMotion)}
+                      />
+                    )}
                   </motion.div>
                 </button>
               </div>
+
               <button
                 type="button"
-                onClick={handleAvatarEasterEgg}
-                className="inline-flex items-center gap-1 text-[10.5px] font-medium text-slate-500 dark:text-slate-400 hover:text-[#0369a1] dark:hover:text-[#38bdf8] transition-colors cursor-pointer"
+                onClick={handleAboutPortraitToggle}
+                className="inline-flex items-center gap-1.5 text-[10.5px] font-medium text-slate-600 dark:text-slate-300 hover:text-[#0369a1] dark:hover:text-[#38bdf8] transition-colors cursor-pointer"
               >
-                <Repeat2 size={11} className="shrink-0 opacity-75" />
+                <Hammer size={11} className="shrink-0 opacity-85" />
                 <span>
-                  {lang === 'ar' ? 'اقلب · 3x للاحتفال' : 'Flip · 3x 🎉'}
+                  {isPortraitRevealed
+                    ? lang === 'ar'
+                      ? 'عرض الرسمة'
+                      : 'Show artwork'
+                    : lang === 'ar'
+                    ? 'عرض الصورة'
+                    : 'Reveal photo'}
                 </span>
               </button>
             </div>
 
             <div className="min-w-0 flex-1 space-y-0.5 sm:space-y-1">
-              <div className="flex items-center gap-3 sm:gap-3.5 min-w-0 py-1">
-                <h3 className="font-display text-[19px] sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-tight truncate">
+              <div className="flex items-center flex-wrap gap-3.5 sm:gap-4 min-w-0 py-1">
+                <h3 className="font-display text-[19px] sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-tight">
                   {AHMED_CONFIG.name[lang]}
                 </h3>
-                <BrandLogoMark
-                  floatingInk={true}
-                  fieldRef={aboutFieldRef}
-                  sizeClassName="w-10 h-10 sm:w-12 sm:h-12"
-                  className="drop-shadow-[0_0_14px_rgba(2,132,255,0.28)] shrink-0"
-                  alt="Ahmed El-Bialy Personal Brand Logo"
-                />
+                <span className="inline-flex shrink-0 ms-1">
+                  <BrandLogoMark
+                    floatingInk={true}
+                    fieldRef={aboutFieldRef}
+                    sizeClassName="w-10 h-10 sm:w-12 sm:h-12"
+                    className="drop-shadow-[0_0_14px_rgba(2,132,255,0.28)] shrink-0"
+                    alt="Ahmed El-Bialy Personal Brand Logo"
+                  />
+                </span>
               </div>
               <p className="font-display text-[13px] sm:text-[15px] font-bold text-[#0369a1] dark:text-[#38bdf8] leading-snug">
                 {AHMED_CONFIG.title[lang]}
@@ -341,28 +406,13 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
             </div>
           </div>
 
-          {/* 2. Personal Mission / Interactive Surprise Readout */}
+          {/* 2. Static Engineering Mission Statement (always preserved on portrait interaction) */}
           <div className="lg:col-span-4 border-t lg:border-t-0 lg:border-s border-slate-200/80 dark:border-white/8 pt-4 lg:pt-0 lg:ps-6">
-            {eggTriggered ? (
-              <p className="text-xs sm:text-[13px] font-semibold text-emerald-700 dark:text-emerald-400 inline-flex items-center gap-2 bg-emerald-500/12 border border-emerald-500/30 rounded-xl px-3.5 py-2.5 shadow-sm shadow-emerald-500/10">
-                <Sparkles size={15} className="shrink-0" />
-                <span>
-                  {lang === 'ar'
-                    ? 'أهلاً بك! نورت البورتفوليو — يسعدني تواصلك معنا'
-                    : 'Welcome in! Thanks for exploring — let’s build something great.'}
-                </span>
-              </p>
-            ) : tapCount >= 1 ? (
-              <p className="text-xs font-mono text-[#0369a1] dark:text-[#38bdf8] tabular-nums">
-                {3 - tapCount} {lang === 'ar' ? 'نقرات متبقية للاحتفال...' : 'more taps to celebrate...'}
-              </p>
-            ) : (
-              <p className="text-xs sm:text-[13.5px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                {lang === 'ar'
-                  ? 'تطوير تطبيقات Flutter عالية الأداء وفق معمارية Clean Architecture، مع حلول تخزين محلي موثوقة ودمج أسس الذكاء الاصطناعي في سير العمل الهندسي.'
-                  : 'Architecting high-performance Flutter apps with Clean Architecture, offline-first persistence, and AI-informed development workflows.'}
-              </p>
-            )}
+            <p className="text-xs sm:text-[13.5px] text-slate-600 dark:text-slate-300 leading-relaxed">
+              {lang === 'ar'
+                ? 'تصميم وتطوير تطبيقات Flutter عالية الأداء وفق معمارية Clean Architecture، مع حلول تخزين محلي موثوقة وتوظيف مفاهيم الذكاء الاصطناعي في سير العمل الهندسي.'
+                : 'Architecting high-performance Flutter apps with Clean Architecture, offline-first persistence, and AI-informed development workflows.'}
+            </p>
           </div>
 
           {/* 3. Compact Spoken Languages Matrix */}
@@ -462,32 +512,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
             </div>
 
             <StaggerGroup staggerDelay={0.055} className="grid grid-cols-2 gap-3">
-              {[
-                {
-                  domain: lang === 'ar' ? 'نواة الموبايل' : 'Mobile Core',
-                  items: ['Flutter', 'Dart (OOP)', 'Slivers & RTL'],
-                  accent: 'text-[#0369a1] dark:text-[#38bdf8]',
-                  dot: 'bg-[#0284ff] dark:bg-[#38bdf8]',
-                },
-                {
-                  domain: lang === 'ar' ? 'الحالة والتخزين' : 'State & Offline',
-                  items: ['BLoC / Cubit', 'Hive NoSQL', 'SharedPrefs'],
-                  accent: 'text-emerald-600 dark:text-emerald-400',
-                  dot: 'bg-emerald-500',
-                },
-                {
-                  domain: lang === 'ar' ? 'الشبكات والبيانات' : 'APIs & Cloud',
-                  items: ['Dio & Retrofit', 'REST / TMDB', 'Firebase Auth'],
-                  accent: 'text-amber-600 dark:text-amber-400',
-                  dot: 'bg-amber-500',
-                },
-                {
-                  domain: lang === 'ar' ? 'الأسس والـ AI' : 'AI & CS Base',
-                  items: ['Clean Arch', 'Python & C++', 'Design Patterns'],
-                  accent: 'text-violet-600 dark:text-violet-400',
-                  dot: 'bg-violet-500',
-                },
-              ].map((group) => (
+              {skillMatrixGroups.map((group) => (
                 <StaggerItem key={group.domain} className="flex">
                   <div className="skill-shimmer-card w-full p-3.5 rounded-xl bg-slate-50/90 dark:bg-[#161b27]/75 border border-slate-200/80 dark:border-white/10 hover:border-[#0284ff]/35 transition-colors">
                     <div className={`flex items-center gap-1.5 text-[11px] font-mono font-bold mb-1.5 ${group.accent}`}>
@@ -551,6 +576,12 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
         </RevealOnScroll>
       </div>
       </SectionReveal>
+
+      {/* Theme-Aware & Bilingual Cinema Celebration Curtain */}
+      <CinemaCelebrationCurtain
+        isOpen={eggTriggered}
+        onClose={closeAboutCinema}
+      />
     </section>
   );
 };

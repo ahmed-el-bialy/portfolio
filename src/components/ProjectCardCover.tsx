@@ -326,7 +326,7 @@ function isStrictCoverAssetUrl(url?: string): boolean {
   );
 }
 
-export const ProjectCardCover: React.FC<ProjectCardCoverProps> = ({
+export const ProjectCardCover: React.FC<ProjectCardCoverProps> = React.memo(({
   repoName,
   language,
   coverUrl,
@@ -1297,4 +1297,6 @@ export const ProjectCardCover: React.FC<ProjectCardCoverProps> = ({
       </div>
     </div>
   );
-};
+});
+
+ProjectCardCover.displayName = 'ProjectCardCover';

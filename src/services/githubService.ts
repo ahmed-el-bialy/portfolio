@@ -1,4 +1,5 @@
 import { createRequestCoalescer } from '../utils/requestCoalescer';
+import { partitionRepoImagePaths } from '../utils/repoAssetClassifier';
 
 const githubCoalescer = createRequestCoalescer(1000 * 60 * 5);
 
@@ -986,23 +987,17 @@ async function fetchRepoImageAssetsViaTree(
       if (Array.isArray(treeJson?.tree) && !treeJson?.truncated) {
         const coverImages: string[] = [];
         const screens: string[] = [];
-        const blobs = treeJson.tree
-          .filter(
-            (item: any) =>
-              item?.type === 'blob' &&
-              typeof item?.path === 'string' &&
-              imageRegex.test(item.path)
-          )
-          .sort((a: any, b: any) =>
-            a.path.localeCompare(b.path, undefined, { numeric: true })
-          );
+        const { coverPaths, screenPaths } = partitionRepoImagePaths(
+          treeJson.tree
+            .filter((item: any) => item?.type === 'blob' && typeof item?.path === 'string')
+            .map((item: any) => item.path)
+        );
 
-        for (const item of blobs) {
-          if (isCoverPath(item.path)) {
-            coverImages.push(toRawUrl(item.path));
-          } else if (isDirectScreenshotPath(item.path)) {
-            screens.push(toRawUrl(item.path));
-          }
+        for (const relPath of coverPaths) {
+          coverImages.push(toRawUrl(relPath));
+        }
+        for (const relPath of screenPaths) {
+          screens.push(toRawUrl(relPath));
         }
 
         return {
@@ -1016,10 +1011,11 @@ async function fetchRepoImageAssetsViaTree(
     // Fallback: Contents API preserving exact entry.path casing (handles Screenshots/Cover, Screenshots/Covers, Cover, Covers)
     const fetchDir = async (dirPath: string): Promise<{ ok: boolean; entries: any[] }> => {
       try {
+        const refQuery = defaultBranch ? `?ref=${encodeURIComponent(defaultBranch)}` : '';
         const res = await fetch(
           `https://api.github.com/repos/${encodeURIComponent(username)}/${encodeURIComponent(
             cleanName
-          )}/contents${dirPath ? `/${encodeGitPath(dirPath)}` : ''}`,
+          )}/contents${dirPath ? `/${encodeGitPath(dirPath)}` : ''}${refQuery}`,
           {
             headers: { Accept: 'application/vnd.github+json' },
             cache: forceRefresh ? 'no-store' : 'default',
@@ -2498,7 +2494,7 @@ export async function fetchConsolidatedGitHubPortfolio(
   forceRefresh: boolean = false
 ): Promise<ConsolidatedGitHubPortfolio> {
   const cleanUsername = username.trim() || 'ahmed-el-bialy';
-  const cacheKey = `ahmed_consolidated_gh_v6_${cleanUsername}`;
+  const cacheKey = `ahmed_consolidated_gh_v7_${cleanUsername}`;
 
   if (!forceRefresh && typeof window !== 'undefined') {
     try {
@@ -2728,7 +2724,7 @@ export async function fetchConsolidatedGitHubPortfolio(
     if (!liveStatsAndRepos.stats.isFromCache && liveStatsAndRepos.repos.length > 0) {
       const releasesMap: Record<string, RepoReleaseInfo> = {};
       const liveMediaMap: Record<string, RepoLiveMetadata> = {};
-      const targetRepos = liveStatsAndRepos.repos.slice(0, 15);
+      const targetRepos = liveStatsAndRepos.repos.slice(0, 25);
       const directReadmes: Record<string, string | null> = {};
       const directPubspecs: Record<string, string | null> = {};
       const directAssets: Record<string, { coverImages: string[]; screens: string[] }> = {};

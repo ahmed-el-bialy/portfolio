@@ -14,9 +14,9 @@ export const RevealOnScroll: React.FC<RevealOnScrollProps> = ({
   children,
   className = '',
   delay = 0,
-  duration = 0.42,
+  duration = 0.28,
   direction = 'up',
-  distance = 22,
+  distance = 14,
 }) => {
   const ref = useRef<HTMLDivElement | null>(null);
   const isInView = useInView(ref, { once: true, amount: 'some' });
@@ -62,10 +62,10 @@ export const SectionReveal: React.FC<{
   return (
     <motion.div
       ref={ref}
-      initial={{ opacity: 0, y: 24 }}
-      animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
+      initial={{ opacity: 0, y: 16 }}
+      animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
       transition={{
-        duration: 0.48,
+        duration: 0.32,
         delay,
         ease: [0.16, 1, 0.3, 1],
       }}
@@ -80,7 +80,7 @@ export const StaggerGroup: React.FC<{
   children: React.ReactNode;
   className?: string;
   staggerDelay?: number;
-}> = ({ children, className = '', staggerDelay = 0.065 }) => {
+}> = ({ children, className = '', staggerDelay = 0.04 }) => {
   const ref = useRef<HTMLDivElement | null>(null);
   const isInView = useInView(ref, { once: true, amount: 'some' });
   const prefersReducedMotion = useReducedMotion();
@@ -115,11 +115,11 @@ export const StaggerItem: React.FC<{
 }> = ({ children, className = '' }) => (
   <motion.div
     variants={{
-      hidden: { opacity: 0, y: 18 },
+      hidden: { opacity: 0, y: 12 },
       visible: {
         opacity: 1,
         y: 0,
-        transition: { duration: 0.4, ease: [0.16, 1, 0.3, 1] },
+        transition: { duration: 0.26, ease: [0.16, 1, 0.3, 1] },
       },
     }}
     className={className}

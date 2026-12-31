@@ -2,27 +2,67 @@
 
 <img src="./public/brand-logo-mark.png" width="88" alt="Ahmed El-Bialy Brand Mark" />
 
-# Ahmed El-Bialy — Developer Portfolio
+<h1>🚀 Ahmed El-Bialy — Developer Portfolio</h1>
 
-**Bilingual (English LTR / Arabic RTL) · Obsidian Dark & Crisp Light · React 19 · TypeScript · Tailwind CSS v4 · Express**
+<p>
+  <a href="https://react.dev">
+    <img src="https://img.shields.io/badge/React_19-%2320232A.svg?style=for-the-badge&logo=react&logoColor=%2361DAFB" alt="React 19">
+  </a>
+  <a href="https://www.typescriptlang.org">
+    <img src="https://img.shields.io/badge/TypeScript-%23007ACC.svg?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript">
+  </a>
+  <a href="https://vitejs.dev">
+    <img src="https://img.shields.io/badge/Vite_8-%23646CFF.svg?style=for-the-badge&logo=vite&logoColor=white" alt="Vite 8">
+  </a>
+  <a href="https://tailwindcss.com">
+    <img src="https://img.shields.io/badge/Tailwind_CSS_v4-%2338B2AC.svg?style=for-the-badge&logo=tailwind-css&logoColor=white" alt="Tailwind CSS v4">
+  </a>
+  <a href="https://expressjs.com">
+    <img src="https://img.shields.io/badge/Express-000000?style=for-the-badge&logo=express&logoColor=white" alt="Express">
+  </a>
+  <a href="https://play.google.com/store/apps/details?id=com.ahmed.revio&hl=en_US">
+    <img src="https://img.shields.io/badge/Google_Play-Revio_Live-22C55E?style=for-the-badge&logo=googleplay&logoColor=white" alt="Revio on Google Play">
+  </a>
+</p>
 
-<br/>
+<p><strong>A bilingual (English LTR & Arabic RTL) full-stack developer portfolio built for Ahmed El-Bialy (Flutter Mobile Developer). Combines real-time GitHub & Google Play data synchronization, Obsidian Dark & Crisp Light themes, interactive artwork-to-headshot reveal, official Devicon tech icons, a live Clean Architecture & folder-tree project inspector, interactive CV viewer, and Cal.com scheduling.</strong></p>
 
-<img src="./docs/screenshots/hero-dark.png" alt="Ahmed El-Bialy Portfolio Hero Section Showcase" width="100%" />
+<p align="center">
+  <a href="https://ahmed-el-bialy.vercel.app"><img src="https://img.shields.io/badge/🌐_Live-Portfolio-0284FF?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Portfolio"></a>
+  &nbsp;&nbsp;
+  <a href="https://play.google.com/store/apps/details?id=com.ahmed.revio&hl=en_US"><img src="https://img.shields.io/badge/▶_Get_Revio-Google_Play-22C55E?style=for-the-badge&logo=googleplay&logoColor=white" alt="Get Revio on Google Play"></a>
+  &nbsp;&nbsp;
+  <!-- Paste your YouTube Showcase / Latest Update & Full Playlist links below -->
+  <a href=""><img src="https://img.shields.io/badge/🎬_Portfolio_Demo-Watch_Now-8B5CF6?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch Demo Video"></a>
+  &nbsp;&nbsp;
+  <a href=""><img src="https://img.shields.io/badge/▶_YouTube_Playlist-Watch_All-38BDF8?style=for-the-badge&logo=youtube&logoColor=white" alt="YouTube Playlist"></a>
+</p>
 
-<br/><br/>
-
-[![Live Portfolio](https://img.shields.io/badge/Live_Portfolio-ahmed--el--bialy.vercel.app-0284FF?style=for-the-badge&logo=vercel&logoColor=white)](https://ahmed-el-bialy.vercel.app)
-[![Revio on Google Play](https://img.shields.io/badge/Google_Play-Revio_(43%2B_Downloads)-34A853?style=for-the-badge&logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=com.ahmed.revio&hl=en_US)
-[![WhatsApp](https://img.shields.io/badge/WhatsApp-Chat_Now-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://wa.me/201022121573)
-[![Gmail](https://img.shields.io/badge/Email-ah.elbialy.dev@gmail.com-EA4335?style=for-the-badge&logo=gmail&logoColor=white)](mailto:ah.elbialy.dev@gmail.com)
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Ahmed_El--Bialy-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/ahmedel-bialy/)
-[![GitHub](https://img.shields.io/badge/GitHub-ahmed--el--bialy-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/ahmed-el-bialy)
-[![YouTube](https://img.shields.io/badge/YouTube-Fourth_Wall-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/@4thWallHQ)
-[![TikTok](https://img.shields.io/badge/TikTok-@4thwallhq-010101?style=for-the-badge&logo=tiktok&logoColor=white)](https://www.tiktok.com/@4thwallhq?is_from_webapp=1&sender_device=pc)
-[![Instagram](https://img.shields.io/badge/Instagram-@4thwallhq-E4405F?style=for-the-badge&logo=instagram&logoColor=white)](https://www.instagram.com/4thwallhq/)
+<p>
+  <a href="#-demo-video">🎥 Demo Video</a> •
+  <a href="#-overview">📖 Overview</a> •
+  <a href="#-features">✨ Features</a> •
+  <a href="#-screenshots">📷 Screenshots</a> •
+  <a href="#-technical-stack">🔧 Stack</a> •
+  <a href="#-architecture">🏗 Architecture</a> •
+  <a href="#-getting-started">🚀 Getting Started</a> •
+  <a href="#-author">👤 Author</a>
+</p>
 
 </div>
+
+---
+
+## 📖 Table of Contents
+
+- [Demo Video](#-demo-video)
+- [Overview](#-overview)
+- [Features](#-features)
+- [Screenshots](#-screenshots)
+- [Technical Stack](#-technical-stack)
+- [Architecture](#-architecture)
+- [Getting Started](#-getting-started)
+- [Author](#-author)
 
 ---
 
@@ -30,133 +70,223 @@
 
 <div align="center">
 
-[![Main Demo](https://img.shields.io/badge/▶-Main%20Demo-00D1FF?style=for-the-badge&logo=youtube&logoColor=white)]()
-[![Latest Update](https://img.shields.io/badge/🆕-Latest%20Update-FFB869?style=for-the-badge&logo=youtube&logoColor=white)]()
+<!-- Paste your Main Demo, Latest Update, and YouTube Playlist links inside the href="" attributes below -->
+<a href="">
+  <img src="https://img.shields.io/badge/▶-Main%20Demo-00D1FF?style=for-the-badge&logo=youtube&logoColor=white" alt="Main Demo">
+</a>
+&nbsp;&nbsp;
+<a href="">
+  <img src="https://img.shields.io/badge/🆕-Latest%20Update-FFB869?style=for-the-badge&logo=youtube&logoColor=white" alt="Latest Update">
+</a>
+&nbsp;&nbsp;
+<a href="">
+  <img src="https://img.shields.io/badge/📑-Full%20Playlist-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Full YouTube Playlist">
+</a>
+
+<br/><br/>
+
+<sub>**Main Demo** — complete walkthrough &nbsp;•&nbsp; **Latest Update** — newest UI & architecture refinements &nbsp;•&nbsp; **Full Playlist** — app demos & technical deep dives</sub>
 
 </div>
 
 ---
 
-## 🌐 About the Portfolio
+## 📖 Overview
 
-A full-stack, bilingual (**English LTR** & **Arabic RTL**) developer portfolio engineered for **Ahmed El-Bialy** (Flutter Mobile Developer). Built on **React 19**, **TypeScript**, **Vite 8**, **Tailwind CSS v4**, and an **Express** backend (`server.ts`), it combines live GitHub & Google Play data synchronization with an interactive Project Workspace that turns each app's repository README into a visual engineering blueprint.
+This portfolio serves as both an interactive product showcase and an engineering verification hub for **Ahmed El-Bialy** — Flutter Mobile Developer & Artificial Intelligence undergraduate at Kafrelsheikh University (Class of 2027).
+
+Instead of static project thumbnails, the site connects directly to live **GitHub** and **Google Play** endpoints through an **Express** proxy (`server.ts`) backed by **TanStack React Query** and local fallback caches, rendering interactive device stages, parsed repository documentation, expandable folder structures, and bilingual **English / Arabic (RTL)** typography without layout flash.
 
 ---
 
-## 🖼️ Portfolio Screenshots Gallery
+## ✨ Features
+
+### 🌐 Bilingual EN / AR RTL & Dual Theme Engine
+- **Zero-flash pre-hydration bootstrap** in `index.html` reading `ahmed_portfolio_lang_v3` and `ahmed_portfolio_theme` before React mounts
+- **Full Arabic RTL mirroring** paired with **Cairo** typography alongside **Outfit**, **Plus Jakarta Sans**, and **JetBrains Mono** in English
+- **Obsidian Dark (`#08090d`) & Crisp Light (`#f8fafc`)** modes accented by rich electric cyan-blue (`#0284ff`)
+
+### 🎭 Interactive Hero, Identity & Navigation
+- **Interactive 3D Coin-Flip Portrait** on the Hero card — displays custom illustrated artwork on the front and flips smoothly on click to reveal the verified headshot
+- **Autonomous Leaf Emblem** beside the display name with hover, scroll, and organic idle 3D levitation
+- **Unified Availability Capsule** (`Open to Work` + rotating mode indicator) and refined frosted **Specialized in** discipline lockup
+- **Quick Contact Strip** with one-click WhatsApp (`wa.me/201022121573`), Email, Phone Call, GitHub, LinkedIn, YouTube (`@4thWallHQ`), TikTok, and Instagram
+- **3-Tap Celebration Easter Egg** in the About section triggering multi-wave full-screen `canvas-confetti` bursts
+
+### 📱 Live Showcase Stage, Revio Spotlight & Engineering Workspace
+- **Pinned `Revio` Spotlight (#1)** synchronized with Google Play installs (`43+ Downloads`) and live store link (`com.ahmed.revio`)
+- **Dual Projects View** switching between curated **Production Apps** and **Live GitHub Repositories**, searchable and filterable by `Cubit & BLoC`, `Clean Architecture`, `Hive & Offline`, `REST APIs & TMDB`, and `Google Play`
+- **Project Engineering Workspace (`ProjectDetailsModal`)**:
+  - **Interactive Clean Architecture Diagram** with click-stepped animated flow across `Presentation (UI & Cubit)` ↔ `Domain (UseCases)` ↔ `Data (Hive / REST)`
+  - **Dynamic README Extractor (`readmeTemplateExtractor`)** parsing repository docs into Packages/APIs tables, Highlights, Architecture notes, and Data Flow schemas
+  - **Full Visual Folder Tree Explorer & Copyable GitHub ASCII** with expand/collapse-all controls and layer color-coding
+  - **Interactive Phone Stage & Fullscreen Lightbox** for inspecting mobile screens and YouTube walkthroughs
+
+### 🧩 Tech Stack, Experience, Resume & Direct Scheduling
+- **Official Devicon Brand Vectors (`TechLogos`)** across `Flutter`, `Dart`, `Android Studio`, `VS Code`, `Postman`, `Firebase`, `Python`, `C++`, `Git`, `Figma`, `BLoC`, `Cubit`, and `Hive`
+- **Experience & Academic Credentials** highlighting CodeAlpha Flutter Training, Sprints × Microsoft Summer Camp, and Kafrelsheikh University AI coursework
+- **Interactive Resume Modal & High-DPI PDF Viewer (`pdfjs-dist`)** synced with Google Drive
+- **Direct Contact & Consultation Scheduling** featuring inquiry focus presets, copyable coordinates, live Cairo time, and **Cal.com** meeting integration
+- **Brand Share Card (`/public/og-image.jpg`)** formatted at `1200×630` for clean previews across WhatsApp, LinkedIn, and X
+
+---
+
+<div align="center">
+
+## 📷 Screenshots
+
+</div>
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h4 align="center">🚀 Hero Stage & Live Revio Showcase (Dark)</h4>
-      <img src="./docs/screenshots/hero-dark.png" alt="Hero section with live Revio stage and quick contact bar" width="100%" />
-    </td>
-    <td width="50%" valign="top">
-      <h4 align="center">🧑‍💻 About, Core Skill Matrix & Brand Lockup</h4>
-      <img src="./docs/screenshots/about-skills.png" alt="About section with portrait trigger, brand emblem, and Core Engineering Skill Matrix" width="100%" />
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h4 align="center">📱 Mobile App Cards & Interactive Covers</h4>
-      <img src="./docs/screenshots/projects-showcase.png" alt="Featured Flutter projects showcase cards with mockups and demos" width="100%" />
-    </td>
-    <td width="50%" valign="top">
-      <h4 align="center">🌳 Architecture Flow & Live Folder Explorer</h4>
-      <img src="./docs/screenshots/revio-architecture-folders.png" alt="Project inspection modal showing README data flow and interactive folder tree explorer" width="100%" />
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h4 align="center">🧩 Official Devicon Tech Stack & Capabilities</h4>
-      <img src="./docs/screenshots/tech-stack.png" alt="Interactive Tech Stack explorer with official Devicon icons and capability breakdown" width="100%" />
+      <h4 align="center">🚀 Hero Overview, 3D Flip Portrait & Live Stage (Dark)</h4>
+      <img src="./docs/screenshots/hero-overview.png" alt="Hero section with illustrated 3D reveal portrait, brand emblem, Specialized in lockup, and live Revio bar" width="100%" />
     </td>
     <td width="50%" valign="top">
       <h4 align="center">🌙 Bilingual Arabic RTL + Crisp Light Mode</h4>
-      <img src="./docs/screenshots/arabic-rtl-light.png" alt="Arabic RTL mode with Cairo typography and light theme surface" width="100%" />
+      <img src="./docs/screenshots/arabic-rtl-light.png" alt="Full Arabic RTL interface with Cairo font and light theme styling" width="100%" />
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h4 align="center">🧑‍💻 About Me, Real Headshot & Skill Matrix</h4>
+      <img src="./docs/screenshots/about-skills.png" alt="About section displaying verified personal portrait, narrative, mindset pillars, and Core Engineering Skill Matrix" width="100%" />
+    </td>
+    <td width="50%" valign="top">
+      <h4 align="center">📱 Projects Hub, GitHub Sync Card & Revio #1 Spotlight</h4>
+      <img src="./docs/screenshots/projects-showcase.png" alt="Projects section with original GitHub developer sync card, language breakdown bar, and pinned Revio spotlight" width="100%" />
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h4 align="center">🏗️ Project Engineering Workspace & Inspector</h4>
+      <img src="./docs/screenshots/project-inspector.png" alt="Interactive Revio project workspace showing architecture specs, actions, and deep inspection tabs" width="100%" />
+    </td>
+    <td width="50%" valign="top">
+      <h4 align="center">🧩 Official Devicon Tech Stack & Code Patterns</h4>
+      <img src="./docs/screenshots/tech-stack.png" alt="Technical Stack section displaying official Devicon brand icons and linked shipped Flutter apps" width="100%" />
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" valign="top">
+      <h4 align="center">📬 Direct Contact Channels, Social Hub & Cal.com Booking</h4>
+      <p align="center">
+        <img src="./docs/screenshots/contact-channels.png" alt="Direct communication section with WhatsApp, Email, LinkedIn, GitHub, Direct Message Form, and Cal.com Video Scheduling" width="82%" />
+      </p>
     </td>
   </tr>
 </table>
 
 ---
 
-## ✨ Key Capabilities & Features
-
-- **Bilingual EN / AR RTL Engine (`Cairo` / `Outfit` / `Plus Jakarta Sans`):** Instant switching via `ahmed_portfolio_lang_v3` and pre-hydration `<script>` logic so direction (`ltr` / `rtl`) and theme (`ahmed_portfolio_theme`) apply before first paint with zero flash.
-- **Full-Blueprint Project Inspection Workspace (`ProjectDetailsModal`):**
-  - **Interactive Clean Architecture Diagram:** Click-driven, GPU-safe step-by-step animation across `Presentation (UI & Cubit)` ↔ `Domain (UseCases)` ↔ `Data (Hive / REST APIs)` with Request/Response signal flow (`IN →` / `OUT ←`).
-  - **Live GitHub README Extractor (`readmeTemplateExtractor`):** Dynamically parses each repo's `README.md` into structured **Packages & APIs table**, **Case Study Highlights**, **Repository Architecture Notes**, **Data Flow / Schema snippets**, and the **ASCII Folder Tree**.
-  - **Interactive Project Folder Explorer (`Visual Explorer` + `GitHub ASCII`):** Expandable/collapsible `lib/` directory tree color-coded by layer (`UI & State`, `Domain`, `Data & APIs`, `Core Config`) alongside raw copyable ASCII & clone CLI commands.
-  - **Phone Stage & Fullscreen Lightbox:** Toggle between high-resolution app screens and fast-loading YouTube demo walkthroughs with RTL keyboard navigation.
-- **Official Brand Tech Icons (`TechLogos`):** Authentic official vector geometry (`Flutter`, `Dart`, `Android Studio`, `VS Code`, `Postman`, `Firebase`, `Python`, `C++`, `Git`, `Figma`, `SQLite`, `BLoC`, `Cubit`, `Hive`).
-- **Interactive Identity & Portrait Integration:** Self-drawing SVG leaf calligraphy in `SectionDivider` (replays & enlarges smoothly on scroll/hover), seamless circular vignette-blended portrait medallion, and a 3-tap multi-wave full-screen `canvas-confetti` celebration on the About portrait.
-- **Live Data Sync & Shareable Social Card:** Express proxies (`/api/github/*`, `/api/playstore/app`, `/api/parse-cv`, `/api/ai/chat`) backed by TanStack Query v5 + local cache (`Revio · 43+ Downloads · ★ 4.2`), plus a dedicated `1200×630` Open Graph preview (`/public/og-image.jpg`).
-
----
-
-## 🛠️ Tech Stack
+## 🔧 Technical Stack
 
 | Layer | Technologies |
 | :--- | :--- |
 | **Frontend Core** | React 19, TypeScript, Vite 8, Tailwind CSS v4 |
-| **Animations & UI** | Framer Motion / Motion, Lucide React, Canvas Confetti, Official Devicon Vectors |
-| **Syntax & Motion** | Shiki Code Highlighter, Self-Drawing SVG Leaf Calligraphy Dividers & Boot Sequence |
-| **State & Caching** | TanStack React Query v5, `localStorage` Versioned Cache + Curated Fallbacks |
-| **Backend & Proxy** | Node.js, Express (`server.ts`), TSX, GitHub / Google Play / Drive CV Endpoints |
-| **Testing & Quality** | `node:test` (`npx tsx --test src/utils/*.test.ts`), `tsc --noEmit`, Playwright Verification |
+| **UI Motion & Visuals** | Framer Motion (`framer-motion` & `motion`), Lucide React, Canvas Confetti, Official Devicon Vectors |
+| **Code & Docs Parsing** | Shiki Highlighter, Custom README Template Extractor, Interactive ASCII/Visual Folder Tree Parser |
+| **Data & State Sync** | TanStack React Query v5, Versioned `localStorage` Caching, Curated Fallbacks |
+| **PDF & Integrations** | `pdfjs-dist` Canvas Viewer, Express Server (`server.ts`), GitHub / Google Play / Drive Proxies |
+| **Verification** | `node:test` via `tsx`, `tsc --noEmit`, Playwright End-to-End & Visual Verification |
 
 ---
 
-## 📂 Project Structure
+## 🏗 Architecture
 
 ```text
-├── docs/screenshots/              # Captured portfolio screenshots (Dark, Light, RTL, Inspector)
-├── public/                        # Leaf brand marks, favicons, avatar & 1200x630 og-image.jpg
+├── docs/screenshots/              # Captured live portfolio screenshots across themes & sections
+├── public/                        # Brand leaf marks, favicons, avatars & 1200x630 og-image.jpg
 ├── src/
-│   ├── components/                # Hero, About, Projects, ProjectArchitectureInspector, TechLogos, Navbar
-│   ├── context/                   # Language (EN/AR RTL), Theme & Toast providers
-│   ├── data/                      # Single-source config.ts, translations & portfolioData fallbacks
-│   ├── hooks/                     # Scroll reveal, accessible modal, lock scroll & keyboard hooks
-│   ├── services/                  # GitHub README/Tree/Release fetcher, Play Store & CV services
-│   ├── styles/                    # Design tokens & animation keyframes (tokens.css)
-│   ├── utils/                     # README template extractor, folder tree parser & unit tests
-│   ├── App.tsx                    # Section orchestration, deep-link routing & modal Suspense boundaries
-│   └── main.tsx                   # React root bootstrap with Context & Query providers
-├── server.ts                      # Express server hosting Vite dev middleware & live API proxies
-├── index.html                     # SEO / OpenGraph metadata & pre-hydration theme/RTL scripts
-└── package.json                   # Build, lint, dev and production scripts
+│   ├── components/                # Modular UI sections, Hero, About, Projects, Workspace, Stack, Modals
+│   ├── context/                   # Bilingual EN/AR RTL, Dark/Light Theme & Toast state providers
+│   ├── data/                      # Single-source config.ts, translations & fallback portfolioData
+│   ├── hooks/                     # Scroll reveal, accessible dialog, keyboard & scroll-lock hooks
+│   ├── services/                  # Consolidated GitHub sync, Google Play stats, CV parser & Calendar
+│   ├── styles/                    # Design tokens & GPU-safe keyframes (tokens.css)
+│   ├── utils/                     # Pure parsers, extractors, helpers & node:test unit specs
+│   ├── App.tsx                    # Top-level layout orchestration, Suspense modals & navigation
+│   └── main.tsx                   # React root bootstrap & providers
+├── server.ts                      # Express server hosting Vite middleware & live API proxies
+├── index.html                     # SEO/OG metadata & pre-hydration anti-flash theme/RTL scripts
+└── package.json                   # Dev, build, start & type-check scripts
 ```
 
 ---
 
-## ⚡ Running Locally
+## 🚀 Getting Started
+
+### 📋 Prerequisites
+
+| Requirement | Version |
+| :---: | :---: |
+| Node.js | `>= 20.x` |
+| npm | `>= 10.x` |
+
+### ⚙️ Installation & Commands
 
 ```bash
+# 1. Install dependencies
 npm install
+
+# 2. Start full-stack dev server (Express + Vite on port 3000)
 npm run dev
-```
 
-Verify unit tests, TypeScript types, and production build:
+# 3. Run unit tests (README extractor, folder parser, Play Store helpers, request coalescer)
+npx tsx --test src/utils/*.test.ts
 
-```bash
-npx tsx --test src/utils/*.test.ts   # Run README extractor, folder tree & Play Store unit tests
-npm run lint                         # Type-check with tsc --noEmit
-npm run build                        # Compile Vite production bundle
-npm start                            # Serve production build via Express on port 3000
+# 4. Run TypeScript type check & production build
+npm run lint
+npm run build
+
+# 5. Serve production build
+npm start
 ```
 
 ---
 
-## 📬 Connect with Ahmed El-Bialy
+<div align="center">
 
-| Channel | Link |
-| :--- | :--- |
-| **Portfolio** | [ahmed-el-bialy.vercel.app](https://ahmed-el-bialy.vercel.app) |
-| **Revio App (Google Play)** | [play.google.com/store/apps/details?id=com.ahmed.revio](https://play.google.com/store/apps/details?id=com.ahmed.revio&hl=en_US) |
-| **WhatsApp** | [+20 102 212 1573](https://wa.me/201022121573) |
-| **Email** | [ah.elbialy.dev@gmail.com](mailto:ah.elbialy.dev@gmail.com) |
-| **LinkedIn** | [linkedin.com/in/ahmedel-bialy](https://www.linkedin.com/in/ahmedel-bialy/) |
-| **GitHub** | [@ahmed-el-bialy](https://github.com/ahmed-el-bialy) |
-| **YouTube (Fourth Wall)** | [@4thWallHQ](https://www.youtube.com/@4thWallHQ) |
-| **TikTok** | [@4thwallhq](https://www.tiktok.com/@4thwallhq?is_from_webapp=1&sender_device=pc) |
-| **Instagram** | [@4thwallhq](https://www.instagram.com/4thwallhq/) |
+## 👤 Author
+
+**Ahmed El-Bialy**
+*Flutter Mobile Developer · Faculty of Artificial Intelligence, Kafrelsheikh University*
+
+<p>
+  <a href="https://ahmed-el-bialy.vercel.app">
+    <img src="https://img.shields.io/badge/Portfolio-ahmed--el--bialy.vercel.app-0284FF?style=for-the-badge&logo=vercel&logoColor=white" alt="Portfolio">
+  </a>
+  <a href="https://play.google.com/store/apps/details?id=com.ahmed.revio&hl=en_US">
+    <img src="https://img.shields.io/badge/Google_Play-Revio-22C55E?style=for-the-badge&logo=googleplay&logoColor=white" alt="Google Play">
+  </a>
+  <a href="https://wa.me/201022121573">
+    <img src="https://img.shields.io/badge/WhatsApp-Chat_Now-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" alt="WhatsApp">
+  </a>
+  <a href="https://www.linkedin.com/in/ahmedel-bialy/">
+    <img src="https://img.shields.io/badge/LinkedIn-%230077B5.svg?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn">
+  </a>
+  <a href="mailto:ah.elbialy.dev@gmail.com">
+    <img src="https://img.shields.io/badge/Email-D14836?style=for-the-badge&logo=gmail&logoColor=white" alt="Email">
+  </a>
+  <a href="https://github.com/ahmed-el-bialy">
+    <img src="https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub">
+  </a>
+  <a href="https://www.youtube.com/@4thWallHQ">
+    <img src="https://img.shields.io/badge/YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="YouTube">
+  </a>
+</p>
+
+<p>
+  📧 <strong>Email:</strong> <a href="mailto:ah.elbialy.dev@gmail.com">ah.elbialy.dev@gmail.com</a><br>
+  📱 <strong>WhatsApp:</strong> <a href="https://wa.me/201022121573">+20 102 212 1573</a><br>
+  🌐 <strong>Portfolio:</strong> <a href="https://ahmed-el-bialy.vercel.app">ahmed-el-bialy.vercel.app</a>
+</p>
+
+---
+
+### ⭐ Star this repo if you found it helpful!
+
+**Built with 💙 by Ahmed El-Bialy**
+
+</div>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import {
   Send,
@@ -75,72 +75,82 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
     return regex.test(trimmed);
   };
 
-  const handleCopy = async (key: 'email' | 'phone' | 'github' | 'linkedin', value: string) => {
-    const ok = await copyToClipboard(value);
-    if (!ok) return;
-    setCopiedKey(key);
-    const labelMap = {
-      email: lang === 'ar' ? 'تم نسخ البريد الإلكتروني' : 'Email copied to clipboard',
-      phone: lang === 'ar' ? 'تم نسخ رقم واتساب' : 'WhatsApp number copied',
-      github: lang === 'ar' ? 'تم نسخ رابط GitHub' : 'GitHub link copied',
-      linkedin: lang === 'ar' ? 'تم نسخ رابط LinkedIn' : 'LinkedIn link copied',
-    };
-    showToast({ message: labelMap[key], detail: value });
-    window.setTimeout(() => {
-      setCopiedKey((prev) => (prev === key ? null : prev));
-    }, 2000);
-  };
+  const handleCopy = useCallback(
+    async (key: 'email' | 'phone' | 'github' | 'linkedin', value: string) => {
+      const ok = await copyToClipboard(value);
+      if (!ok) return;
+      setCopiedKey(key);
+      const labelMap = {
+        email: lang === 'ar' ? 'تم نسخ البريد الإلكتروني' : 'Email copied to clipboard',
+        phone: lang === 'ar' ? 'تم نسخ رقم واتساب' : 'WhatsApp number copied',
+        github: lang === 'ar' ? 'تم نسخ رابط GitHub' : 'GitHub link copied',
+        linkedin: lang === 'ar' ? 'تم نسخ رابط LinkedIn' : 'LinkedIn link copied',
+      };
+      showToast({ message: labelMap[key], detail: value });
+      window.setTimeout(() => {
+        setCopiedKey((prev) => (prev === key ? null : prev));
+      }, 2000);
+    },
+    [lang, showToast]
+  );
 
-  const inquiryTopics: Array<{
-    id: InquiryTopicId;
-    label: string;
-    subjectTag: string;
-    placeholder: string;
-    icon: React.FC<{ size?: number; className?: string }>;
-  }> = [
-    {
-      id: 'full-time',
-      label: lang === 'ar' ? 'توظيف / فرصة عمل' : 'Full-Time Role',
-      subjectTag: 'Full-Time Flutter Role',
-      placeholder:
-        lang === 'ar'
-          ? 'شاركني تفاصيل الوظيفة أو الفريق ومواعيد المقابلة المقترحة...'
-          : 'Share the role details, team stack, and preferred interview window...',
-      icon: Briefcase,
-    },
-    {
-      id: 'freelance',
-      label: lang === 'ar' ? 'تطوير تطبيق جديد' : 'Freelance App',
-      subjectTag: 'Freelance Flutter App Build',
-      placeholder:
-        lang === 'ar'
-          ? 'احكي لي عن فكرة التطبيق، المنصات المطلوبة، والجدول الزمني...'
-          : 'Tell me about your app idea, target platforms, and timeline...',
-      icon: Smartphone,
-    },
-    {
-      id: 'architecture',
-      label: lang === 'ar' ? 'مراجعة كود / معمارية' : 'Architecture Review',
-      subjectTag: 'Architecture & Code Review',
-      placeholder:
-        lang === 'ar'
-          ? 'ما التحدي التقني أو التحسين المطلوب في تطبيق Flutter الحالي؟'
-          : 'What technical challenge or optimization can I help solve in your Flutter app?',
-      icon: Layers,
-    },
-    {
-      id: 'general',
-      label: lang === 'ar' ? 'تواصل عام' : 'General',
-      subjectTag: 'Portfolio Inquiry',
-      placeholder: t.contact.form.messagePlaceholder,
-      icon: MessageSquare,
-    },
-  ];
+  const inquiryTopics = useMemo<
+    Array<{
+      id: InquiryTopicId;
+      label: string;
+      subjectTag: string;
+      placeholder: string;
+      icon: React.FC<{ size?: number; className?: string }>;
+    }>
+  >(
+    () => [
+      {
+        id: 'full-time',
+        label: lang === 'ar' ? 'توظيف / فرصة عمل' : 'Full-Time Role',
+        subjectTag: 'Full-Time Flutter Role',
+        placeholder:
+          lang === 'ar'
+            ? 'شاركني تفاصيل الوظيفة أو الفريق ومواعيد المقابلة المقترحة...'
+            : 'Share the role details, team stack, and preferred interview window...',
+        icon: Briefcase,
+      },
+      {
+        id: 'freelance',
+        label: lang === 'ar' ? 'تطوير تطبيق جديد' : 'Freelance App',
+        subjectTag: 'Freelance Flutter App Build',
+        placeholder:
+          lang === 'ar'
+            ? 'احكي لي عن فكرة التطبيق، المنصات المطلوبة، والجدول الزمني...'
+            : 'Tell me about your app idea, target platforms, and timeline...',
+        icon: Smartphone,
+      },
+      {
+        id: 'architecture',
+        label: lang === 'ar' ? 'مراجعة كود / معمارية' : 'Architecture Review',
+        subjectTag: 'Architecture & Code Review',
+        placeholder:
+          lang === 'ar'
+            ? 'ما التحدي التقني أو التحسين المطلوب في تطبيق Flutter الحالي؟'
+            : 'What technical challenge or optimization can I help solve in your Flutter app?',
+        icon: Layers,
+      },
+      {
+        id: 'general',
+        label: lang === 'ar' ? 'تواصل عام' : 'General',
+        subjectTag: 'Portfolio Inquiry',
+        placeholder: t.contact.form.messagePlaceholder,
+        icon: MessageSquare,
+      },
+    ],
+    [lang, t.contact.form.messagePlaceholder]
+  );
 
-  const activeTopicMeta =
-    inquiryTopics.find((item) => item.id === inquiryTopic) || inquiryTopics[0];
+  const activeTopicMeta = useMemo(
+    () => inquiryTopics.find((item) => item.id === inquiryTopic) || inquiryTopics[0],
+    [inquiryTopics, inquiryTopic]
+  );
 
-  const handleResetForm = () => {
+  const handleResetForm = useCallback(() => {
     setSubmitStatus('idle');
     setName('');
     setEmail('');
@@ -148,7 +158,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
     setNameError(null);
     setEmailError(null);
     setMessageError(null);
-  };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -231,27 +241,32 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
     }
   };
 
-  const meetingSlots: Array<{
-    type: MeetingType;
-    duration: string;
-    title: string;
-  }> = [
-    {
-      type: 'quick-chat',
-      duration: '15m',
-      title: lang === 'ar' ? 'محادثة سريعة' : 'Quick Chat',
-    },
-    {
-      type: 'discovery-cal',
-      duration: '30m',
-      title: lang === 'ar' ? 'مكالمة استكشافية' : 'Discovery Call',
-    },
-    {
-      type: 'technical-discussion',
-      duration: '45m',
-      title: lang === 'ar' ? 'نقاش تقني ومعماري' : 'Technical Review',
-    },
-  ];
+  const meetingSlots = useMemo<
+    Array<{
+      type: MeetingType;
+      duration: string;
+      title: string;
+    }>
+  >(
+    () => [
+      {
+        type: 'quick-chat',
+        duration: '15m',
+        title: lang === 'ar' ? 'محادثة سريعة' : 'Quick Chat',
+      },
+      {
+        type: 'discovery-cal',
+        duration: '30m',
+        title: lang === 'ar' ? 'مكالمة استكشافية' : 'Discovery Call',
+      },
+      {
+        type: 'technical-discussion',
+        duration: '45m',
+        title: lang === 'ar' ? 'نقاش تقني ومعماري' : 'Technical Review',
+      },
+    ],
+    [lang]
+  );
 
   return (
     <section

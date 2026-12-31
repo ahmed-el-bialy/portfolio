@@ -158,14 +158,14 @@ html.theme-switching *::after {
 }
 
 /* =========================================================
-   BILINGUAL TYPOGRAPHY (OUTFIT / PLUS JAKARTA SANS / CAIRO / JETBRAINS MONO)
+   BILINGUAL TYPOGRAPHY (OUTFIT / PLUS JAKARTA SANS / IBM PLEX SANS ARABIC / CAIRO / JETBRAINS MONO)
    ========================================================= */
 html[dir="rtl"] body,
 html.rtl-mode body {
-  font-family: 'Cairo', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: 'IBM Plex Sans Arabic', 'Cairo', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   letter-spacing: 0;
   word-spacing: 0;
-  line-height: 1.85;
+  line-height: 1.88;
 }
 
 html[dir="rtl"] h1,
@@ -174,10 +174,16 @@ html[dir="rtl"] h3,
 html[dir="rtl"] h4,
 html[dir="rtl"] h5,
 html[dir="rtl"] h6 {
-  font-family: 'Cairo', system-ui, sans-serif;
+  font-family: 'Cairo', 'IBM Plex Sans Arabic', system-ui, sans-serif;
   letter-spacing: 0;
   word-spacing: 0;
   line-height: 1.38;
+}
+
+.ltr-token {
+  direction: ltr;
+  unicode-bidi: isolate;
+  display: inline-block;
 }
 
 html[dir="rtl"] .font-mono,
@@ -232,7 +238,7 @@ html[dir="rtl"] .font-meet-accent,
 html.rtl-mode .font-meet-accent,
 html[dir="rtl"] .font-display,
 html.rtl-mode .font-display {
-  font-family: 'Cairo', system-ui, sans-serif;
+  font-family: 'Cairo', 'IBM Plex Sans Arabic', system-ui, sans-serif;
   font-style: normal;
   letter-spacing: 0;
   word-spacing: 0;
@@ -247,11 +253,16 @@ html.rtl-mode .font-display {
 }
 
 .surface-card {
-  background-color: var(--surface-secondary);
+  background-color: rgba(15, 17, 23, 0.92);
   border: 1px solid var(--border-subtle);
   transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
               transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
               box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html.light .surface-card,
+[data-theme="light"] .surface-card {
+  background-color: rgba(255, 255, 255, 0.96);
 }
 
 .surface-card:hover {
@@ -269,16 +280,33 @@ html.light .ambient-glow-top {
 }
 
 /* =========================================================
-   ARCHITECTURAL CANVAS DEPTH (BALANCED GRID & INTERSECTION DOTS)
+   ARCHITECTURAL CANVAS DEPTH (SUBTLE LUMINOUS GRID & COLORED INTERSECTION NODES)
    ========================================================= */
 .bg-architectural-grid {
   background-image:
-    radial-gradient(circle at 1px 1px, rgba(56, 189, 248, 0.11) 1.15px, transparent 0),
-    linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
-  background-size: 32px 32px;
-  -webkit-mask-image: radial-gradient(ellipse 92% 88% at 50% 38%, #000 62%, transparent 100%);
-  mask-image: radial-gradient(ellipse 92% 88% at 50% 38%, #000 62%, transparent 100%);
+    radial-gradient(circle at 0.5px 0.5px, rgba(56, 189, 248, 0.24) 1.35px, rgba(56, 189, 248, 0.06) 3.5px, transparent 5px),
+    radial-gradient(circle at 0.5px 0.5px, rgba(2, 132, 255, 0.22) 1.35px, rgba(2, 132, 255, 0.05) 3.5px, transparent 5px),
+    radial-gradient(circle at 0.5px 0.5px, rgba(16, 185, 129, 0.17) 1.25px, rgba(16, 185, 129, 0.04) 3.2px, transparent 4.8px),
+    radial-gradient(circle at 0.5px 0.5px, rgba(129, 140, 248, 0.17) 1.25px, rgba(129, 140, 248, 0.04) 3.2px, transparent 4.8px),
+    linear-gradient(to right, rgba(148, 163, 184, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.055) 1px, transparent 1px);
+  background-size:
+    96px 96px,
+    96px 96px,
+    96px 96px,
+    96px 96px,
+    32px 32px,
+    32px 32px;
+  background-position:
+    0px 0px,
+    32px 32px,
+    64px 32px,
+    32px 64px,
+    0px 0px,
+    0px 0px;
+  -webkit-mask-image: radial-gradient(ellipse 96% 92% at 50% 38%, #000 66%, transparent 100%);
+  mask-image: radial-gradient(ellipse 96% 92% at 50% 38%, #000 66%, transparent 100%);
+  opacity: 0.92;
   contain: strict;
   transform: translateZ(0);
   pointer-events: none;
@@ -287,9 +315,19 @@ html.light .ambient-glow-top {
 html.light .bg-architectural-grid,
 [data-theme="light"] .bg-architectural-grid {
   background-image:
-    radial-gradient(circle at 1px 1px, rgba(2, 132, 255, 0.09) 1.15px, transparent 0),
-    linear-gradient(to right, rgba(15, 23, 42, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(15, 23, 42, 0.04) 1px, transparent 1px);
+    radial-gradient(circle at 0.5px 0.5px, rgba(2, 132, 255, 0.18) 1.3px, rgba(2, 132, 255, 0.04) 3.5px, transparent 5px),
+    radial-gradient(circle at 0.5px 0.5px, rgba(14, 165, 233, 0.16) 1.3px, rgba(14, 165, 233, 0.035) 3.5px, transparent 5px),
+    radial-gradient(circle at 0.5px 0.5px, rgba(16, 185, 129, 0.14) 1.2px, rgba(16, 185, 129, 0.03) 3.2px, transparent 4.8px),
+    radial-gradient(circle at 0.5px 0.5px, rgba(99, 102, 241, 0.13) 1.2px, rgba(99, 102, 241, 0.03) 3.2px, transparent 4.8px),
+    linear-gradient(to right, rgba(15, 23, 42, 0.042) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.042) 1px, transparent 1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-architectural-grid {
+    animation: none !important;
+    opacity: 0.9;
+  }
 }
 
 /* Subtle Scrollbar */
@@ -854,8 +892,76 @@ html.light .skeleton-shimmer {
   .fourth-wall-avatar-trigger:focus-visible {
     transform: none !important;
   }
+  .glass-crack-flash,
+  .glass-shard-fall,
+  .glass-splinter-fall {
+    animation: none !important;
+    opacity: 0 !important;
+  }
 }
 
+/* =========================================================
+   GPU-COMPOSITED SHATTERED GLASS BREAK KEYFRAMES
+   ========================================================= */
+@keyframes glassCrackFlash {
+  0% {
+    opacity: 0;
+    transform: scale3d(0.86, 0.86, 1);
+  }
+  20% {
+    opacity: 1;
+    transform: scale3d(1.01, 1.01, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale3d(1.04, 1.04, 1);
+  }
+}
 
+.glass-crack-flash {
+  animation: glassCrackFlash 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
 
+@keyframes glassShardFall {
+  0% {
+    opacity: 0.98;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale3d(1, 1, 1);
+  }
+  14% {
+    opacity: 0.98;
+    transform: translate3d(calc(var(--dx, 0px) * 0.28), calc(var(--dy, 120px) * 0.06), 0) rotate(calc(var(--rot, 14deg) * 0.22)) scale3d(1.012, 1.012, 1);
+  }
+  65% {
+    opacity: 0.82;
+    transform: translate3d(calc(var(--dx, 0px) * 0.72), calc(var(--dy, 120px) * 0.56), 0) rotate(calc(var(--rot, 14deg) * 0.72)) scale3d(0.97, 0.97, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--dx, 0px), var(--dy, 120px), 0) rotate(var(--rot, 14deg)) scale3d(0.9, 0.9, 1);
+  }
+}
+
+.glass-shard-fall {
+  will-change: transform, opacity;
+}
+
+@keyframes glassSplinterFall {
+  0% {
+    opacity: 0.95;
+    transform: translate3d(-50%, -50%, 0) rotate(0deg) scale3d(0.9, 0.9, 1);
+  }
+  20% {
+    opacity: 1;
+    transform: translate3d(calc(-50% + var(--dx, 0px) * 0.35), calc(-50% + var(--dy, 95px) * 0.08), 0) rotate(calc(var(--rot, 45deg) * 0.3)) scale3d(1.06, 1.06, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 95px)), 0) rotate(var(--rot, 45deg)) scale3d(0.42, 0.42, 1);
+  }
+}
+
+.glass-splinter-fall {
+  will-change: transform, opacity;
+}
 
