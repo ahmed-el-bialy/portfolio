@@ -4,6 +4,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Sparkles, ArrowRight, X } from 'lucide-react';
 import { BrandLogoMark } from './BrandLogoMark';
 import { useLanguage } from '../context/LanguageContext';
+import { PORTRAIT_CELEBRATION_TAPS } from '../utils/fourthWallEffects';
 
 interface CinemaCelebrationCurtainProps {
   isOpen: boolean;
@@ -135,8 +136,8 @@ export const CinemaCelebrationCurtain: React.FC<CinemaCelebrationCurtainProps> =
               />
               <span>
                 {lang === 'ar'
-                  ? 'الجدار الرابع · اختراق ٣×'
-                  : 'FOURTH WALL // 3X BREAKTHROUGH'}
+                  ? `الجدار الرابع · اختراق ${PORTRAIT_CELEBRATION_TAPS.toLocaleString('ar-EG')}×`
+                  : `FOURTH WALL // ${PORTRAIT_CELEBRATION_TAPS}X BREAKTHROUGH`}
               </span>
             </span>
             <button
@@ -190,35 +191,51 @@ export const CinemaCelebrationCurtain: React.FC<CinemaCelebrationCurtainProps> =
               initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.26, delay: prefersReducedMotion ? 0 : 0.08, ease: [0.16, 1, 0.3, 1] }}
-              className={`inline-flex items-center gap-2 px-3.5 py-1 rounded-full border text-[11px] font-mono font-semibold mb-5 ${
+              className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border text-xs sm:text-sm font-semibold mb-5 ${
                 isDark
                   ? 'bg-white/[0.07] border-white/[0.14] text-[#7dd3fc]'
                   : 'bg-[#0284ff]/[0.08] border-[#0284ff]/20 text-[#0369a1]'
               }`}
             >
-              <Sparkles size={12} className="text-emerald-500 shrink-0" />
+              <Sparkles size={13} className="text-emerald-500 shrink-0" />
               <span>
-                {lang === 'ar' ? 'تم كسر الجدار الرابع' : 'THE FOURTH WALL IS BROKEN'}
-              </span>
-            </motion.div>
-
-            {/* GPU-Composited Headline Reveal Synchronized with Underline Flourish */}
-            <div className="relative inline-block max-w-3xl">
-              <motion.h3
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: prefersReducedMotion ? 0.01 : 0.36,
-                  delay: prefersReducedMotion ? 0 : 0.14,
-                  ease: [0.16, 1, 0.3, 1],
-                }}
-                className={`font-display text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.24] px-2 ${
-                  isDark ? 'text-white' : 'text-slate-900'
-                }`}
-              >
                 {lang === 'ar'
                   ? 'أهلاً بك — يسعدني استكشافك للمعرض!'
                   : 'Welcome in — Glad you’re exploring!'}
+              </span>
+            </motion.div>
+
+            {/* GPU-Composited Oversized Centerpiece Headline: THE FOURTH WALL IS BROKEN */}
+            <div className="relative inline-block max-w-4xl">
+              <motion.h3
+                initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.94, y: 14 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                transition={{
+                  duration: prefersReducedMotion ? 0.01 : 0.38,
+                  delay: prefersReducedMotion ? 0 : 0.14,
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+                className={`font-display text-3xl sm:text-5xl md:text-6xl lg:text-[4rem] font-black tracking-tight leading-[1.08] px-2 [text-wrap:balance] ${
+                  isDark
+                    ? 'text-white drop-shadow-[0_6px_30px_rgba(2,132,255,0.28)]'
+                    : 'text-slate-900 drop-shadow-[0_6px_22px_rgba(2,132,255,0.14)]'
+                }`}
+              >
+                {lang === 'ar' ? (
+                  <>
+                    تم كسر{' '}
+                    <span className="bg-gradient-to-r from-[#0284ff] via-[#38bdf8] to-emerald-400 bg-clip-text text-transparent">
+                      الجدار الرابع
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    THE FOURTH WALL{' '}
+                    <span className="bg-gradient-to-r from-[#0284ff] via-[#38bdf8] to-emerald-400 bg-clip-text text-transparent">
+                      IS BROKEN
+                    </span>
+                  </>
+                )}
               </motion.h3>
 
               {/* Calligraphic SVG Underline Drawn Beneath Headline */}
@@ -226,7 +243,7 @@ export const CinemaCelebrationCurtain: React.FC<CinemaCelebrationCurtainProps> =
                 viewBox="0 0 360 18"
                 fill="none"
                 aria-hidden="true"
-                className="w-48 sm:w-72 h-4 mx-auto mt-3"
+                className="w-56 sm:w-80 h-4 mx-auto mt-3.5"
               >
                 <motion.path
                   d="M 8 12 Q 180 2 352 10"

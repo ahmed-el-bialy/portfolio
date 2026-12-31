@@ -28,7 +28,8 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
   const prefersReducedMotion = useReducedMotion();
   const aboutFieldRef = useRef<HTMLElement>(null);
   const [isPortraitRevealed, setIsPortraitRevealed] = useState(false);
-  const [shatterTapCount, setShatterTapCount] = useState(0);
+  const shatterTapCountRef = useRef(0);
+  const isPortraitRevealedRef = useRef(false);
   const [dissolvingFrom, setDissolvingFrom] = useState<'artwork' | 'photo' | null>(null);
   const [dissolveBurstKey, setDissolveBurstKey] = useState(0);
   const [microShakeKey, setMicroShakeKey] = useState(0);
@@ -85,8 +86,10 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
 
   // Auto-revert revealed headshot back to default artwork after idle period
   useEffect(() => {
+    isPortraitRevealedRef.current = isPortraitRevealed;
     if (!isPortraitRevealed || eggTriggered) return;
     const revertTimer = window.setTimeout(() => {
+      isPortraitRevealedRef.current = false;
       setIsPortraitRevealed(false);
       triggerSnapDissolve('photo');
     }, AUTO_REVERT_PORTRAIT_MS);
@@ -107,12 +110,14 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
 
   const handleAboutPortraitToggle = useCallback(() => {
     emitBeatPulse();
-    const fromFace: 'artwork' | 'photo' = isPortraitRevealed ? 'photo' : 'artwork';
-    const nextTapCount = shatterTapCount + 1;
-    setShatterTapCount(nextTapCount);
+    const currentlyRevealed = isPortraitRevealedRef.current;
+    const fromFace: 'artwork' | 'photo' = currentlyRevealed ? 'photo' : 'artwork';
+    const nextTapCount = shatterTapCountRef.current + 1;
+    shatterTapCountRef.current = nextTapCount;
 
-    const result = resolvePortraitSnapToggle(isPortraitRevealed, true, nextTapCount);
+    const result = resolvePortraitSnapToggle(currentlyRevealed, true, nextTapCount);
 
+    isPortraitRevealedRef.current = result.nextRevealed;
     setIsPortraitRevealed(result.nextRevealed);
     setMicroShakeKey((k) => k + 1);
 
@@ -146,7 +151,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
     } else {
       setEggTriggered(false);
     }
-  }, [isPortraitRevealed, shatterTapCount, prefersReducedMotion]);
+  }, [prefersReducedMotion]);
 
   const humanPillars = useMemo(
     () =>

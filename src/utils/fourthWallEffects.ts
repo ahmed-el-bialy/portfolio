@@ -39,7 +39,7 @@ export interface PortraitSnapToggleResult {
 }
 
 export const AUTO_REVERT_PORTRAIT_MS = 7000;
-export const PORTRAIT_CELEBRATION_TAPS = 3;
+export const PORTRAIT_CELEBRATION_TAPS = 5;
 
 interface ShardVertex {
   x: number;
@@ -202,7 +202,7 @@ export const GLASS_SPLINTERS: readonly GlassSplinterSpec[] = Array.from(
  * - Every click shatters the outgoing face into falling glass shards (`shouldDissolve: true`).
  * - Hero portrait (`allowCinema = false`) NEVER opens the welcome celebration curtain.
  * - Who I Am portrait (`allowCinema = true`) triggers the welcome celebration curtain
- *   after every 3rd shatter (`nextTapCount % 3 === 0`).
+ *   after every 5th shatter (`nextTapCount % 5 === 0`).
  */
 export function resolvePortraitSnapToggle(
   isRevealed: boolean,
