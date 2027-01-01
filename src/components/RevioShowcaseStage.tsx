@@ -27,6 +27,7 @@ import { usePlayStoreAppStats } from '../services/playStoreService';
 import { useLanguage } from '../context/LanguageContext';
 import { ModalLoadingFallback } from './ModalLoadingFallback';
 import { GooglePlayLogo } from './TechLogos';
+import { CountUpStat } from './CountUpStat';
 
 const LazyVideoDemoModal = lazy(() =>
   import('./VideoDemoModal').then((m) => ({ default: m.VideoDemoModal }))
@@ -414,12 +415,13 @@ const RevioShowcaseStageContent: React.FC<RevioShowcaseStageProps> = ({
           </span>
           {isRevio && revioPlayStats?.downloads && (
             <span className="font-display text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-400 whitespace-nowrap tabular-nums">
-              · {revioPlayStats.downloads} {lang === 'ar' ? 'تحميل' : 'Downloads'}
+              · <CountUpStat value={revioPlayStats.downloads} durationMs={1050} />{' '}
+              {lang === 'ar' ? 'تحميل' : 'Downloads'}
             </span>
           )}
           {isRevio && revioPlayStats?.rating && (
             <span className="font-display text-xs sm:text-sm font-bold text-amber-600 dark:text-amber-400 whitespace-nowrap tabular-nums">
-              · ★ {revioPlayStats.rating}
+              · <CountUpStat value={`★ ${revioPlayStats.rating}`} durationMs={950} />
             </span>
           )}
           {isRevio && revioPlayStats?.version && (

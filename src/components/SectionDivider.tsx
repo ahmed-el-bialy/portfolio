@@ -21,7 +21,7 @@ export const SectionDivider: React.FC<SectionDividerProps> = ({ className = '' }
 
   return (
     <div
-      className={`relative w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 my-2.5 sm:my-4 ${className}`}
+      className={`relative w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-12 my-2.5 sm:my-4 ${className}`}
       aria-hidden="true"
     >
       <div className="relative flex items-center justify-center py-2">

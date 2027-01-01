@@ -57,7 +57,7 @@ export const FourthWallYouTubeSection: React.FC<FourthWallYouTubeSectionProps> =
       aria-labelledby={`fourth-wall-heading-${variant}`}
       className={
         variant === 'overview'
-          ? 'max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pb-10 sm:pb-12 w-full'
+          ? 'max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-12 pb-10 sm:pb-12 w-full'
           : 'mt-10 sm:mt-12 w-full'
       }
     >

@@ -17,6 +17,7 @@ import {
 import { Navbar, NavTab } from './components/Navbar';
 import { ScrollProgressBar } from './components/ScrollProgressBar';
 import { CustomCursor } from './components/CustomCursor';
+import { GlobalAmbientDevIcons } from './components/GlobalAmbientDevIcons';
 import { HeroSection } from './components/HeroSection';
 import { AboutSection } from './components/AboutSection';
 import { ProjectsSection } from './components/ProjectsSection';
@@ -844,6 +845,9 @@ export default function App() {
           className="fixed inset-0 bg-architectural-grid pointer-events-none z-0"
         />
 
+        {/* Site-Wide Expressive Mobile/Flutter/Brand Icons Drifting Strictly in Empty Side Gutters */}
+        <GlobalAmbientDevIcons />
+
         {/* Keyboard Accessibility Skip Link */}
         <a href="#main-content" className="skip-to-main">
           {lang === 'ar' ? 'انتقل إلى المحتوى الرئيسي' : 'Skip to main content'}
@@ -1046,8 +1050,8 @@ export default function App() {
         )}
 
         {/* Clean Responsive Obsidian / Light Studio Glass Footer */}
-        <footer className="relative z-10 w-full border-t border-slate-200 dark:border-white/10 bg-white/90 dark:bg-[#0d1017]/90 backdrop-blur-md pt-8 pb-28 md:pb-10 px-4 sm:px-6 lg:px-8 text-xs text-slate-600 dark:text-[#94a3b8] transition-colors">
-          <div className="max-w-[1440px] mx-auto flex flex-col gap-6 w-full">
+        <footer className="relative z-10 w-full border-t border-slate-200 dark:border-white/10 bg-white/90 dark:bg-[#0d1017]/90 backdrop-blur-md pt-8 pb-28 md:pb-10 px-4 sm:px-6 lg:px-12 text-xs text-slate-600 dark:text-[#94a3b8] transition-colors">
+          <div className="max-w-[1264px] mx-auto flex flex-col gap-6 w-full">
             <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-5">
               {/* Brand Identity + Live Sync Status (Left / Top) */}
               <div className="lg:col-span-5 flex flex-col sm:flex-row items-center lg:items-start gap-3.5 text-center sm:text-start">

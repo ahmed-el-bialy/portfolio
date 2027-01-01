@@ -27,7 +27,7 @@ import { ImageWithSkeleton } from './ImageWithSkeleton';
 import { usePlayStoreAppStats } from '../services/playStoreService';
 import { normalizePlayStoreDownloads } from '../utils/playStoreHelpers';
 import { PortraitDissolveEffect } from './PortraitDissolveEffect';
-import { HeroMobileParticles } from './HeroMobileParticles';
+import { CountUpStat } from './CountUpStat';
 import {
   AUTO_REVERT_PORTRAIT_MS,
   HERO_INTRO_PHOTO_HOLD_MS,
@@ -120,55 +120,6 @@ const WORK_MODE_OPTIONS = {
   en: ['Full-Time', 'Freelance', 'Remote', 'Hybrid', 'Part-Time'],
   ar: ['دوام كامل', 'عمل حر', 'عن بُعد', 'نظام هجين', 'دوام جزئي'],
 } as const;
-
-const CountUpMetric: React.FC<{
-  value: string;
-  trigger: boolean;
-  reducedMotion: boolean;
-}> = ({ value, trigger, reducedMotion }) => {
-  const safeValue = typeof value === 'string' ? value : String(value ?? '');
-  const match = safeValue.match(/^([^0-9]*)(\d+(?:\.\d+)?)(.*)$/);
-  const [display, setDisplay] = useState(safeValue);
-
-  useEffect(() => {
-    if (!match || !trigger || reducedMotion) {
-      setDisplay(value);
-      return;
-    }
-
-    const [, prefix, numStr, suffix] = match;
-    const target = parseFloat(numStr);
-    const isFloat = numStr.includes('.');
-    const decimals = isFloat ? numStr.split('.')[1]?.length || 1 : 0;
-
-    if (!Number.isFinite(target) || target === 0) {
-      setDisplay(value);
-      return;
-    }
-
-    let rafId = 0;
-    const duration = 780;
-    const startTime = performance.now();
-
-    const tick = (now: number) => {
-      const progress = Math.min((now - startTime) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      const current = target * eased;
-      const formatted = isFloat ? current.toFixed(decimals) : Math.round(current).toString();
-      setDisplay(`${prefix}${formatted}${suffix}`);
-      if (progress < 1) {
-        rafId = requestAnimationFrame(tick);
-      } else {
-        setDisplay(value);
-      }
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [value, trigger, reducedMotion]);
-
-  return <>{display}</>;
-};
 
 export const HeroSection: React.FC<HeroSectionProps> = ({
   profile,
@@ -554,11 +505,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
     <section
       ref={heroFieldRef}
       id="overview"
-      className="relative px-3.5 sm:px-6 lg:px-8 pt-[76px] pb-10 sm:pt-24 sm:pb-14 lg:pb-16 overflow-x-clip w-full"
+      className="relative px-3.5 sm:px-6 lg:px-12 pt-[76px] pb-10 sm:pt-24 sm:pb-14 lg:pb-16 overflow-x-clip w-full"
     >
-      {/* Subtle Mobile App Developer Interactive Particle Canvas */}
-      <HeroMobileParticles containerRef={heroFieldRef} />
-
       {/* Ambient Radial Atmospheric Backdrop */}
       <div
         aria-hidden="true"
@@ -569,9 +517,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         }}
       />
 
-      <div className="max-w-[1440px] mx-auto w-full space-y-5 sm:space-y-7 lg:space-y-8 relative z-10">
+      <div className="max-w-[1264px] mx-auto w-full space-y-5 sm:space-y-7 lg:space-y-8 relative z-10">
         {/* BAND 1: Wide Editorial Identity Card with Unified Availability Capsule & Portrait */}
         <motion.div
+          data-ambient-rail="true"
           variants={containerVariants}
           initial={prefersReducedMotion ? false : 'hidden'}
           animate={entryReady ? 'visible' : 'hidden'}
@@ -1078,10 +1027,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                     <span
                       className={`font-display text-2xl sm:text-[32px] font-extrabold tabular-nums tracking-tight leading-none ${kpi.accentClass}`}
                     >
-                      <CountUpMetric
+                      <CountUpStat
                         value={kpi.value}
-                        trigger={entryReady}
-                        reducedMotion={Boolean(prefersReducedMotion)}
+                        ready={entryReady}
+                        durationMs={kpi.id === 'ai-architecture' ? 920 : 1080}
+                        startFrom={kpi.id === 'ai-architecture' ? 2000 : 0}
                       />
                     </span>
                     <span className="font-display text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">

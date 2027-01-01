@@ -256,7 +256,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({ onOpenResu
   return (
     <section
       id="experience"
-      className="scroll-mt-24 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 transition-colors overflow-x-clip w-full"
+      className="scroll-mt-24 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-12 py-14 sm:py-20 transition-colors overflow-x-clip w-full"
     >
       <SectionReveal>
         {/* Section Header */}

@@ -18,12 +18,12 @@ interface BrandLogoMarkProps {
   fieldRef?: React.RefObject<HTMLElement | null>;
 }
 
-interface ExtractedInkSet {
+export interface ExtractedInkSet {
   primarySrc: string;
   echoSrc: string;
 }
 
-interface ThemeInkAssets {
+export interface ThemeInkAssets {
   dark: ExtractedInkSet;
   light: ExtractedInkSet;
 }
@@ -98,7 +98,7 @@ function renderCroppedTintedBitmap(
   return outCanvas.toDataURL('image/png');
 }
 
-function loadThemeInkAssets(): Promise<ThemeInkAssets> {
+export function loadThemeInkAssets(): Promise<ThemeInkAssets> {
   if (cachedInkPromise) return cachedInkPromise;
 
   cachedInkPromise = new Promise((resolve, reject) => {

@@ -83,7 +83,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     <>
       {/* 1. Strict 3-Zone Frosted Glass Top Bar */}
       <header className="fixed top-0 inset-x-0 z-50 border-b border-slate-200/80 dark:border-white/[0.08] bg-[#f8fafc]/85 dark:bg-[#08090d]/85 backdrop-blur-xl shadow-2xs transition-colors duration-200">
-        <div className="w-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 h-[52px] sm:h-16 flex items-center justify-between gap-2 sm:gap-4 lg:gap-8">
+        <div className="w-full max-w-[1360px] mx-auto px-3 sm:px-6 lg:px-12 h-[52px] sm:h-16 flex items-center justify-between gap-2 sm:gap-4 lg:gap-8">
           {/* Zone 1: Logo Mark + Single-line Brand Wordmark */}
           <button
             type="button"

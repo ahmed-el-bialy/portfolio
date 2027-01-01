@@ -271,7 +271,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
   return (
     <section
       id="contact"
-      className="scroll-mt-24 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 w-full"
+      className="scroll-mt-24 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-12 py-14 sm:py-16 w-full"
     >
       <SectionReveal>
       {/* 1. Editorial Header */}

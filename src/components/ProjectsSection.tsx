@@ -46,6 +46,7 @@ import { ModalLoadingFallback } from './ModalLoadingFallback';
 import { RevealOnScroll, SectionReveal } from './RevealOnScroll';
 import { BrandSearchIcon } from './BrandLogoMark';
 import { FourthWallYouTubeSection } from './FourthWallYouTubeSection';
+import { CountUpStat } from './CountUpStat';
 
 const LazyProjectDetailsModal = lazy(() =>
   import('./ProjectDetailsModal').then((m) => ({ default: m.ProjectDetailsModal }))
@@ -688,7 +689,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
   return (
     <section
       id="projects"
-      className="scroll-mt-24 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 transition-colors overflow-x-clip w-full"
+      className="scroll-mt-24 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-12 py-14 sm:py-20 transition-colors overflow-x-clip w-full"
     >
       <SectionReveal>
       {/* Clean Page Header & Tab Switcher */}
@@ -722,7 +723,8 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
               }`}
             >
               <span className="tabular-nums">
-                {t.projects.tabs.featured} ({mergedFeaturedProjects.length})
+                {t.projects.tabs.featured} (
+                <CountUpStat value={mergedFeaturedProjects.length} durationMs={900} />)
               </span>
             </button>
             <button
@@ -736,7 +738,8 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
             >
               <Github size={15} className="shrink-0" />
               <span className="tabular-nums">
-                {t.projects.tabs.github} ({githubRepos.length})
+                {t.projects.tabs.github} (
+                <CountUpStat value={githubRepos.length} durationMs={900} />)
               </span>
             </button>
           </div>
@@ -845,7 +848,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                   {t.projects.hud.publicRepos}
                 </div>
                 <div className="font-extrabold font-mono tabular-nums text-xs sm:text-sm text-slate-900 dark:text-white">
-                  {githubStats.public_repos ?? githubRepos.length}
+                  <CountUpStat value={githubStats.public_repos ?? githubRepos.length} durationMs={980} />
                 </div>
               </div>
             </div>
@@ -859,7 +862,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                   {t.projects.hud.totalStars}
                 </div>
                 <div className="font-extrabold font-mono tabular-nums text-xs sm:text-sm text-slate-900 dark:text-white">
-                  {githubStats.totalStars ?? 0}
+                  <CountUpStat value={githubStats.totalStars ?? 0} durationMs={980} />
                 </div>
               </div>
             </div>
@@ -873,7 +876,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                   {t.projects.hud.totalForks}
                 </div>
                 <div className="font-extrabold font-mono tabular-nums text-xs sm:text-sm text-slate-900 dark:text-white">
-                  {githubStats.totalForks ?? 0}
+                  <CountUpStat value={githubStats.totalForks ?? 0} durationMs={980} />
                 </div>
               </div>
             </div>
@@ -1247,7 +1250,8 @@ const RevioSpotlightCard: React.FC<RevioSpotlightCardProps> = React.memo(({
             <>
               <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
               <span className="font-display text-sm font-extrabold text-emerald-700 dark:text-emerald-300 tabular-nums">
-                {playStats.downloads} {lang === 'ar' ? 'تحميل' : 'Downloads'}
+                <CountUpStat value={playStats.downloads} durationMs={1050} />{' '}
+                {lang === 'ar' ? 'تحميل' : 'Downloads'}
               </span>
             </>
           )}
@@ -1255,7 +1259,7 @@ const RevioSpotlightCard: React.FC<RevioSpotlightCardProps> = React.memo(({
             <>
               <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
               <span className="font-display text-sm font-extrabold text-amber-500 tabular-nums">
-                ★ {playStats.rating}
+                <CountUpStat value={`★ ${playStats.rating}`} durationMs={950} />
               </span>
             </>
           )}
