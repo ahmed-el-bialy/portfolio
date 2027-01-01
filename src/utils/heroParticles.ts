@@ -1,13 +1,32 @@
 export type AmbientIconKind =
+  | 'brand-leaf'
   | 'phone'
   | 'flutter'
   | 'dart'
-  | 'brand-leaf'
-  | 'code-tag'
-  | 'play-prism'
-  | 'widget-layers';
+  | 'clean-arch'
+  | 'bloc'
+  | 'cubit'
+  | 'hive'
+  | 'dio'
+  | 'retrofit'
+  | 'firebase'
+  | 'supabase'
+  | 'sqlite'
+  | 'sharedprefs'
+  | 'restapi'
+  | 'python'
+  | 'cpp'
+  | 'tensorflow'
+  | 'ai'
+  | 'git'
+  | 'github'
+  | 'android-studio'
+  | 'vscode'
+  | 'postman'
+  | 'figma'
+  | 'google-play';
 
-export type ParticleZoneSide = 'left' | 'right' | 'center-bg';
+export type ParticleZoneSide = 'left' | 'right';
 
 export interface GutterBounds {
   viewportWidth: number;
@@ -28,7 +47,6 @@ export interface GutterCorridor {
 export interface GutterZones {
   left: GutterCorridor | null;
   right: GutterCorridor | null;
-  center: GutterCorridor | null;
   effectiveGutterWidth: number;
 }
 
@@ -63,50 +81,103 @@ export interface SideGutterParticle {
   phase: number;
 }
 
+export const ALL_TECH_STACK_AMBIENT_KINDS: readonly AmbientIconKind[] = [
+  'flutter',
+  'dart',
+  'clean-arch',
+  'bloc',
+  'cubit',
+  'hive',
+  'dio',
+  'retrofit',
+  'firebase',
+  'supabase',
+  'sqlite',
+  'sharedprefs',
+  'restapi',
+  'python',
+  'cpp',
+  'tensorflow',
+  'ai',
+  'git',
+  'github',
+  'android-studio',
+  'vscode',
+  'postman',
+  'figma',
+  'google-play',
+] as const;
+
 const SECTION_TOP_KINDS: readonly AmbientIconKind[] = [
   'brand-leaf',
   'flutter',
-  'phone',
   'dart',
+  'phone',
+  'clean-arch',
+  'bloc',
+  'cubit',
+  'hive',
+  'google-play',
+  'figma',
+  'firebase',
+  'vscode',
 ];
 
 const SECTION_MID_KINDS: readonly AmbientIconKind[] = [
   'flutter',
-  'code-tag',
-  'play-prism',
-  'widget-layers',
+  'dart',
+  'hive',
+  'dio',
+  'retrofit',
+  'firebase',
+  'supabase',
+  'sqlite',
+  'sharedprefs',
+  'restapi',
+  'bloc',
+  'cubit',
+  'clean-arch',
+  'vscode',
+  'android-studio',
+  'postman',
+  'figma',
+  'git',
   'phone',
 ];
 
 const SECTION_LOW_KINDS: readonly AmbientIconKind[] = [
   'brand-leaf',
-  'phone',
-  'dart',
+  'python',
+  'cpp',
+  'tensorflow',
+  'ai',
+  'git',
+  'github',
+  'android-studio',
+  'vscode',
+  'postman',
+  'google-play',
+  'supabase',
+  'sqlite',
+  'sharedprefs',
+  'restapi',
   'flutter',
-  'code-tag',
+  'phone',
 ];
 
-const MIN_USABLE_GUTTER_PX = 42;
-const VIEWPORT_EDGE_CLEARANCE = 8;
-const CARD_RAIL_CLEARANCE = 12;
+const MIN_USABLE_GUTTER_PX = 40;
+const VIEWPORT_EDGE_CLEARANCE = 6;
+const CARD_RAIL_CLEARANCE = 10;
 
 function pseudoRandom(seed: number): number {
   const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
   return x - Math.floor(x);
 }
 
-function pickSectionIconKind(normalizedDocY: number, slotIndex: number): AmbientIconKind {
-  if (normalizedDocY < 0.34) {
-    return SECTION_TOP_KINDS[slotIndex % SECTION_TOP_KINDS.length];
-  }
-  if (normalizedDocY < 0.72) {
-    return SECTION_MID_KINDS[slotIndex % SECTION_MID_KINDS.length];
-  }
-  return SECTION_LOW_KINDS[slotIndex % SECTION_LOW_KINDS.length];
-}
-
 /**
- * Computes safe outer left & right gutters outside cards plus optional faint center-bg corridor.
+ * Computes strictly non-overlapping outer left & right side gutters outside central cards.
+ * Returns null corridors whenever side space is too narrow (e.g. mobile/narrow tablets),
+ * guaranteeing floating icons never enter central content.
  */
 export function computeGutterZones(bounds: GutterBounds): GutterZones {
   const { viewportWidth, contentLeft, contentRight } = bounds;
@@ -116,7 +187,7 @@ export function computeGutterZones(bounds: GutterBounds): GutterZones {
   const rightUsable = rightRaw - VIEWPORT_EDGE_CLEARANCE - CARD_RAIL_CLEARANCE;
 
   const left: GutterCorridor | null =
-    contentLeft >= MIN_USABLE_GUTTER_PX && leftUsable >= 24
+    contentLeft >= MIN_USABLE_GUTTER_PX && leftUsable >= 22
       ? {
           minX: VIEWPORT_EDGE_CLEARANCE,
           maxX: contentLeft - CARD_RAIL_CLEARANCE,
@@ -125,22 +196,11 @@ export function computeGutterZones(bounds: GutterBounds): GutterZones {
       : null;
 
   const right: GutterCorridor | null =
-    rightRaw >= MIN_USABLE_GUTTER_PX && rightUsable >= 24
+    rightRaw >= MIN_USABLE_GUTTER_PX && rightUsable >= 22
       ? {
           minX: contentRight + CARD_RAIL_CLEARANCE,
           maxX: viewportWidth - VIEWPORT_EDGE_CLEARANCE,
           width: rightUsable,
-        }
-      : null;
-
-  const centerMinX = Math.max(VIEWPORT_EDGE_CLEARANCE + 8, contentLeft + 24);
-  const centerMaxX = Math.min(viewportWidth - VIEWPORT_EDGE_CLEARANCE - 8, contentRight - 24);
-  const center: GutterCorridor | null =
-    centerMaxX - centerMinX >= 180
-      ? {
-          minX: centerMinX,
-          maxX: centerMaxX,
-          width: centerMaxX - centerMinX,
         }
       : null;
 
@@ -151,144 +211,126 @@ export function computeGutterZones(bounds: GutterBounds): GutterZones {
   return {
     left,
     right,
-    center,
     effectiveGutterWidth: widths.length > 0 ? Math.min(...widths) : 0,
   };
 }
 
+function resolveLaneSpacingForGutterWidth(gutterWidth: number): number {
+  if (gutterWidth >= 105) return 116; // Wide monitors (1536px–1920px+): generous ~7–9 per side/screen
+  if (gutterWidth >= 54) return 146;  // Standard laptops (1440px): lively ~6–7 per side/screen
+  return 205;                         // Compact laptops (1280px–1366px): clean ~4–5 per side/screen
+}
+
 /**
- * Spawns airy, section-paced domain icons distributed vertically across the entire
- * document height (so icons scroll & evolve naturally with sections instead of remaining
- * static along the screen frame).
+ * Spawns buoyant, section-paced icons using the full Tech Stack icon catalog + Brand Leaf + Mobile,
+ * strictly confined inside available outer side gutters and scaled proportionally to available space.
  */
 export function createSideGutterParticles(
   bounds: GutterBounds
 ): SideGutterParticle[] {
   const zones = computeGutterZones(bounds);
-  const topSafe = bounds.topSafeInset ?? 96;
-  const docHeight = Math.max(bounds.viewportHeight, bounds.documentHeight || bounds.viewportHeight);
-  const scrollSpan = Math.max(400, docHeight - topSafe - 80);
+  if (!zones.left && !zones.right) return [];
+
+  const topSafe = bounds.topSafeInset ?? 88;
+  const docHeight = Math.max(
+    bounds.viewportHeight,
+    bounds.documentHeight || bounds.viewportHeight
+  );
+  const scrollSpan = Math.max(400, docHeight - topSafe - 72);
   const particles: SideGutterParticle[] = [];
 
-  // 1. Airy, asymmetrically staggered Side-Gutter Icons (~1 icon every ~255px per side => ~3-4 per viewport)
-  if (zones.left || zones.right) {
-    const minSize = zones.effectiveGutterWidth < 54 ? 17 : 20;
-    const maxSize = Math.min(
-      26,
-      Math.max(minSize + 2, Math.round(zones.effectiveGutterWidth * 0.36))
-    );
-    const laneSpacingPx = 255;
-    const perSideCount = Math.max(4, Math.min(28, Math.round(scrollSpan / laneSpacingPx)));
+  const sides: Array<{ side: ParticleZoneSide; corridor: GutterCorridor }> = [];
+  if (zones.left) sides.push({ side: 'left', corridor: zones.left });
+  if (zones.right) sides.push({ side: 'right', corridor: zones.right });
 
-    const sides: Array<{ side: 'left' | 'right'; corridor: GutterCorridor }> = [];
-    if (zones.left) sides.push({ side: 'left', corridor: zones.left });
-    if (zones.right) sides.push({ side: 'right', corridor: zones.right });
+  let topCursor = 0;
+  let midCursor = 0;
+  let lowCursor = 0;
 
-    for (let sideIdx = 0; sideIdx < sides.length; sideIdx++) {
-      const { side, corridor } = sides[sideIdx];
-      const laneHeight = scrollSpan / perSideCount;
-
-      for (let i = 0; i < perSideCount; i++) {
-        const seed = sideIdx * 1000 + i + 1;
-        const rx = pseudoRandom(seed * 3 + 1);
-        const ry = pseudoRandom(seed * 3 + 2);
-        const rs = pseudoRandom(seed * 3 + 3);
-        const ra = pseudoRandom(seed * 5 + 4);
-
-        const size = Math.round(minSize + rs * (maxSize - minSize));
-        const halfExtent = size * 0.65;
-        const orbitRoom = Math.max(3, Math.min(8, (corridor.width - size) * 0.25));
-        const safeMinX = Math.min(
-          (corridor.minX + corridor.maxX) / 2,
-          corridor.minX + halfExtent + orbitRoom
-        );
-        const safeMaxX = Math.max(
-          (corridor.minX + corridor.maxX) / 2,
-          corridor.maxX - halfExtent - orbitRoom
-        );
-
-        // Asymmetric stagger between left and right sides (+0.45 lane offset on right)
-        const staggerOffset = sideIdx === 1 ? laneHeight * 0.45 : 0;
-        const anchorY =
-          topSafe + staggerOffset + i * laneHeight + (0.18 + ry * 0.58) * laneHeight;
-        const anchorX = safeMinX + rx * Math.max(0, safeMaxX - safeMinX);
-        const normalizedY = Math.min(1, Math.max(0, (anchorY - topSafe) / scrollSpan));
-        const baseRotation = (ra - 0.5) * 0.24;
-        const baseOpacity = 0.27 + rs * 0.13;
-
-        particles.push({
-          anchorX,
-          anchorY,
-          x: anchorX,
-          y: anchorY,
-          offsetX: 0,
-          offsetY: 0,
-          vx: 0,
-          vy: 0,
-          side,
-          size,
-          rotation: baseRotation,
-          baseRotation,
-          orbitAmpX: orbitRoom,
-          orbitAmpY: 8 + rs * 7,
-          swayAmp: 0.08 + rs * 0.09,
-          orbitSpeed: 0.011 + rs * 0.008,
-          parallaxFactor: 0.86 + rs * 0.08,
-          baseOpacity,
-          opacity: baseOpacity,
-          highlightBoost: 0,
-          colorIndex: ((i + sideIdx) % 3) as 0 | 1 | 2,
-          kind: pickSectionIconKind(normalizedY, i + sideIdx * 2),
-          phase: ra * Math.PI * 2,
-        });
-      }
+  const pickNextKind = (normalizedY: number): AmbientIconKind => {
+    if (normalizedY < 0.34) {
+      return SECTION_TOP_KINDS[topCursor++ % SECTION_TOP_KINDS.length];
     }
-  }
+    if (normalizedY < 0.72) {
+      return SECTION_MID_KINDS[midCursor++ % SECTION_MID_KINDS.length];
+    }
+    return SECTION_LOW_KINDS[lowCursor++ % SECTION_LOW_KINDS.length];
+  };
 
-  // 2. Sparse, ultra-subtle Center Background Depth Icons behind section gaps & narrower blocks
-  if (zones.center) {
-    const centerLanePx = bounds.viewportWidth < 768 ? 440 : 380;
-    const centerCount = Math.max(3, Math.min(16, Math.round(scrollSpan / centerLanePx)));
-    const laneHeight = scrollSpan / centerCount;
+  for (let sideIdx = 0; sideIdx < sides.length; sideIdx++) {
+    const { side, corridor } = sides[sideIdx];
+    const minSize = corridor.width < 46 ? 16 : corridor.width < 68 ? 19 : 21;
+    const maxSize = Math.min(
+      28,
+      Math.max(minSize + 3, Math.round(corridor.width * 0.38))
+    );
 
-    for (let i = 0; i < centerCount; i++) {
-      const seed = 5000 + i + 1;
+    const laneSpacingPx = resolveLaneSpacingForGutterWidth(corridor.width);
+    const perSideCount = Math.max(5, Math.min(54, Math.round(scrollSpan / laneSpacingPx)));
+    const laneHeight = scrollSpan / perSideCount;
+
+    for (let i = 0; i < perSideCount; i++) {
+      const seed = sideIdx * 1000 + i + 1;
       const rx = pseudoRandom(seed * 3 + 1);
       const ry = pseudoRandom(seed * 3 + 2);
       const rs = pseudoRandom(seed * 3 + 3);
       const ra = pseudoRandom(seed * 5 + 4);
 
-      const size = Math.round(17 + rs * 5);
-      const halfExtent = size * 0.65;
-      const safeMinX = zones.center.minX + halfExtent;
-      const safeMaxX = Math.max(safeMinX, zones.center.maxX - halfExtent);
-      const anchorY = topSafe + i * laneHeight + (0.2 + ry * 0.6) * laneHeight;
+      const size = Math.round(minSize + rs * (maxSize - minSize));
+      const halfExtent = size * 0.66;
+
+      // Safe horizontal bounds keeping rotating/hovering icon outside viewport edge & card borders
+      const safeMinX = Math.min(
+        (corridor.minX + corridor.maxX) / 2,
+        corridor.minX + halfExtent
+      );
+      const safeMaxX = Math.max(
+        (corridor.minX + corridor.maxX) / 2,
+        corridor.maxX - halfExtent
+      );
+      const usableSpanX = Math.max(0, safeMaxX - safeMinX);
+
+      // Dedicated floating headroom so buoyant horizontal drift stays naturally inside gutter
+      const orbitAmpX = Math.max(3, Math.min(24, usableSpanX * 0.42));
+      const anchorMinX = Math.min((safeMinX + safeMaxX) / 2, safeMinX + orbitAmpX * 0.65);
+      const anchorMaxX = Math.max((safeMinX + safeMaxX) / 2, safeMaxX - orbitAmpX * 0.65);
+
+      // When gutter is wide enough (>= 96px), alternate inner/outer sub-lanes for depth
+      const laneBias =
+        corridor.width >= 96 ? (i % 2 === 0 ? 0.22 + rx * 0.32 : 0.48 + rx * 0.34) : rx;
+      const anchorX = anchorMinX + laneBias * Math.max(0, anchorMaxX - anchorMinX);
+
+      // Asymmetric stagger between left and right sides (+0.45 lane offset on right)
+      const staggerOffset = sideIdx === 1 ? laneHeight * 0.45 : 0;
+      const anchorY =
+        topSafe + staggerOffset + i * laneHeight + (0.14 + ry * 0.64) * laneHeight;
       const normalizedY = Math.min(1, Math.max(0, (anchorY - topSafe) / scrollSpan));
-      const baseOpacity = 0.09 + rs * 0.05;
+      const baseRotation = (ra - 0.5) * 0.32;
+      const baseOpacity = 0.35 + rs * 0.16;
 
       particles.push({
-        anchorX: safeMinX + rx * (safeMaxX - safeMinX),
+        anchorX,
         anchorY,
-        x: safeMinX + rx * (safeMaxX - safeMinX),
+        x: anchorX,
         y: anchorY,
         offsetX: 0,
         offsetY: 0,
         vx: 0,
         vy: 0,
-        side: 'center-bg',
+        side,
         size,
-        rotation: (ra - 0.5) * 0.2,
-        baseRotation: (ra - 0.5) * 0.2,
-        orbitAmpX: 6,
-        orbitAmpY: 8,
-        swayAmp: 0.06,
-        orbitSpeed: 0.009 + rs * 0.006,
-        parallaxFactor: 0.78 + rs * 0.06,
+        rotation: baseRotation,
+        baseRotation,
+        orbitAmpX,
+        orbitAmpY: 16 + rs * 16,
+        swayAmp: 0.17 + rs * 0.14,
+        orbitSpeed: 0.026 + rs * 0.018,
+        parallaxFactor: 0.85 + rs * 0.09,
         baseOpacity,
         opacity: baseOpacity,
         highlightBoost: 0,
-        colorIndex: (i % 3) as 0 | 1 | 2,
-        kind: pickSectionIconKind(normalizedY, i + 1),
+        colorIndex: ((i + sideIdx) % 3) as 0 | 1 | 2,
+        kind: pickNextKind(normalizedY),
         phase: ra * Math.PI * 2,
       });
     }
@@ -298,8 +340,8 @@ export function createSideGutterParticles(
 }
 
 /**
- * Advances organic Lissajous float, scroll-synchronized section parallax, smooth spring
- * cursor deflection, and soft vertical edge fade so icons appear naturally per section.
+ * Advances buoyant compound floating motion, scroll-synchronized section parallax, smooth
+ * spring cursor repulsion, and strict outer-gutter clamping (zero central content overlap).
  */
 export function stepSideGutterParticle(
   p: SideGutterParticle,
@@ -307,27 +349,32 @@ export function stepSideGutterParticle(
   zones: GutterZones,
   scrollY: number,
   pointerX: number | null,
-  pointerY: number | null
+  pointerY: number | null,
+  dtScale = 1
 ): boolean {
-  const corridor =
-    p.side === 'left' ? zones.left : p.side === 'right' ? zones.right : zones.center;
+  const corridor = p.side === 'left' ? zones.left : zones.right;
   if (!corridor) return false;
 
-  p.phase += p.orbitSpeed;
+  const dt = Math.min(2.2, Math.max(0.25, dtScale));
+  p.phase += p.orbitSpeed * dt;
 
-  // Smooth figure-8 Lissajous orbit around world anchor
-  const orbitX = Math.sin(p.phase) * p.orbitAmpX;
-  const orbitY = Math.sin(p.phase * 0.72 + 1.1) * p.orbitAmpY;
+  // Dual-harmonic buoyant Lissajous motion (gentle underwater / zero-G float feel)
+  const orbitX =
+    Math.sin(p.phase) * p.orbitAmpX * 0.72 +
+    Math.cos(p.phase * 0.57 + 0.8) * p.orbitAmpX * 0.28;
+  const orbitY =
+    Math.sin(p.phase * 0.78 + 1.1) * p.orbitAmpY * 0.72 +
+    Math.sin(p.phase * 1.45 - 0.5) * p.orbitAmpY * 0.28;
 
-  // Smooth scroll-linked position (moves across viewport as sections scroll past!)
+  // Smooth scroll-linked position across sections
   const projectedY = p.anchorY - scrollY * p.parallaxFactor + orbitY;
 
-  // Skip drawing if well outside current viewport
-  if (projectedY < -48 || projectedY > bounds.viewportHeight + 48) {
+  // Skip offscreen icons
+  if (projectedY < -56 || projectedY > bounds.viewportHeight + 56) {
     return false;
   }
 
-  // Smooth spring cursor deflection & proximity highlight
+  // Fluid cursor repulsion & proximity highlight
   let targetHighlight = 0;
   const baseScreenX = p.anchorX + orbitX;
 
@@ -335,40 +382,42 @@ export function stepSideGutterParticle(
     const dx = baseScreenX + p.offsetX - pointerX;
     const dy = projectedY + p.offsetY - pointerY;
     const distSq = dx * dx + dy * dy;
-    const influenceRadius = p.side === 'center-bg' ? 90 : 120;
+    const influenceRadius = 136;
     if (distSq < influenceRadius * influenceRadius) {
       const dist = Math.sqrt(Math.max(1, distSq));
       const proximity = (influenceRadius - dist) / influenceRadius;
-      targetHighlight = p.side === 'center-bg' ? proximity * 0.28 : proximity;
-      const push = proximity * (p.side === 'center-bg' ? 0.45 : 0.95);
+      targetHighlight = proximity;
+      const push = proximity * 1.35 * dt;
       p.vx += (dx / dist) * push;
       p.vy += (dy / dist) * push;
     }
   }
 
-  // Spring back cleanly to home orbit anchor
-  p.vx = (p.vx - p.offsetX * 0.04) * 0.84;
-  p.vy = (p.vy - p.offsetY * 0.04) * 0.84;
-  p.offsetX += p.vx;
-  p.offsetY += p.vy;
+  // Soft buoyant spring return with smooth glide damping
+  const damping = Math.pow(0.89, dt);
+  p.vx = (p.vx - p.offsetX * 0.028 * dt) * damping;
+  p.vy = (p.vy - p.offsetY * 0.028 * dt) * damping;
+  p.offsetX += p.vx * dt;
+  p.offsetY += p.vy * dt;
 
-  const halfExtent = p.size * 0.58;
-  const minSafeX = corridor.minX + halfExtent;
-  const maxSafeX = Math.max(minSafeX, corridor.maxX - halfExtent);
+  // Strict hard clamp inside side corridor so floating icons never encroach on cards or edge
+  const halfExtent = p.size * 0.64;
+  const minSafeX = Math.min((corridor.minX + corridor.maxX) / 2, corridor.minX + halfExtent);
+  const maxSafeX = Math.max((corridor.minX + corridor.maxX) / 2, corridor.maxX - halfExtent);
   p.x = Math.max(minSafeX, Math.min(maxSafeX, baseScreenX + p.offsetX));
   p.y = projectedY + p.offsetY;
 
   p.rotation = p.baseRotation + Math.sin(p.phase * 0.85) * p.swayAmp;
-  p.highlightBoost += (targetHighlight - p.highlightBoost) * 0.14;
+  p.highlightBoost += (targetHighlight - p.highlightBoost) * Math.min(1, 0.16 * dt);
 
-  // Soft fade near navbar top and bottom viewport edge + subtle breathing shimmer
-  const topFade = Math.max(0, Math.min(1, (p.y - 54) / 48));
+  // Soft edge fade near sticky navbar & bottom viewport border + gentle shimmer
+  const topFade = Math.max(0, Math.min(1, (p.y - 52) / 52));
   const bottomFade = Math.max(
     0,
-    Math.min(1, (bounds.viewportHeight - 10 - p.y) / 48)
+    Math.min(1, (bounds.viewportHeight - 8 - p.y) / 52)
   );
   const edgeFade = Math.min(topFade, bottomFade);
-  const shimmer = 0.9 + 0.1 * Math.sin(p.phase * 1.3);
+  const shimmer = 0.88 + 0.12 * Math.sin(p.phase * 1.35);
   p.opacity = p.baseOpacity * edgeFade * shimmer;
 
   return p.opacity > 0.01;

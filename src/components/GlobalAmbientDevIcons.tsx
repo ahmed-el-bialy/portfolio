@@ -1,6 +1,8 @@
 import React, { useEffect, useRef } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { useReducedMotion } from 'framer-motion';
 import {
+  AmbientIconKind,
   computeGutterZones,
   createSideGutterParticles,
   GutterBounds,
@@ -9,6 +11,32 @@ import {
   stepSideGutterParticle,
 } from '../utils/heroParticles';
 import { loadThemeInkAssets } from './BrandLogoMark';
+import {
+  AiLogo,
+  AndroidStudioLogo,
+  BlocLogo,
+  CleanArchLogo,
+  CppLogo,
+  CubitLogo,
+  DartLogo,
+  DioLogo,
+  FigmaLogo,
+  FirebaseLogo,
+  FlutterLogo,
+  GitHubLogo,
+  GitLogo,
+  GooglePlayLogo,
+  HiveLogo,
+  PostmanLogo,
+  PythonLogo,
+  RestApiLogo,
+  RetrofitLogo,
+  SharedPrefsLogo,
+  SQLiteLogo,
+  SupabaseLogo,
+  TensorFlowLogo,
+  VSCodeLogo,
+} from './TechLogos';
 
 const DARK_PALETTE = [
   '56, 189, 248', // Sky (#38bdf8)
@@ -22,27 +50,118 @@ const LIGHT_PALETTE = [
   '5, 150, 105', // Emerald (#059669)
 ] as const;
 
-interface BrandLeafStamps {
-  dark: HTMLImageElement | null;
-  light: HTMLImageElement | null;
+interface AmbientSpriteCache {
+  darkLeaf: HTMLImageElement | null;
+  lightLeaf: HTMLImageElement | null;
+  githubDark: HTMLImageElement | null;
+  githubLight: HTMLImageElement | null;
+  techSprites: Partial<Record<AmbientIconKind, HTMLImageElement>>;
 }
 
-function loadBrandLeafStamps(target: BrandLeafStamps): void {
+function svgElementToImage(
+  element: React.ReactElement,
+  replaceCurrentColorHex?: string
+): HTMLImageElement {
+  let markup = renderToStaticMarkup(element);
+  if (!markup.includes('xmlns=')) {
+    markup = markup.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+  }
+  if (replaceCurrentColorHex) {
+    markup = markup.replace(/currentColor/g, replaceCurrentColorHex);
+  }
+  const img = new Image();
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
+  return img;
+}
+
+function loadAmbientSprites(cache: AmbientSpriteCache): void {
   loadThemeInkAssets()
     .then((assets) => {
       const darkImg = new Image();
       darkImg.onload = () => {
-        target.dark = darkImg;
+        cache.darkLeaf = darkImg;
       };
       darkImg.src = assets.dark.primarySrc;
 
       const lightImg = new Image();
       lightImg.onload = () => {
-        target.light = lightImg;
+        cache.lightLeaf = lightImg;
       };
       lightImg.src = assets.light.primarySrc;
     })
     .catch(() => {});
+
+  const techComponents: Partial<Record<AmbientIconKind, React.ReactElement>> = {
+    flutter: <FlutterLogo size={64} />,
+    dart: <DartLogo size={64} />,
+    'clean-arch': <CleanArchLogo size={64} />,
+    bloc: <BlocLogo size={64} />,
+    cubit: <CubitLogo size={64} />,
+    hive: <HiveLogo size={64} />,
+    dio: <DioLogo size={64} />,
+    retrofit: <RetrofitLogo size={64} />,
+    firebase: <FirebaseLogo size={64} />,
+    supabase: <SupabaseLogo size={64} />,
+    sqlite: <SQLiteLogo size={64} />,
+    sharedprefs: <SharedPrefsLogo size={64} />,
+    restapi: <RestApiLogo size={64} />,
+    python: <PythonLogo size={64} />,
+    cpp: <CppLogo size={64} />,
+    tensorflow: <TensorFlowLogo size={64} />,
+    ai: <AiLogo size={64} />,
+    git: <GitLogo size={64} />,
+    'android-studio': <AndroidStudioLogo size={64} />,
+    vscode: <VSCodeLogo size={64} />,
+    postman: <PostmanLogo size={64} />,
+    figma: <FigmaLogo size={64} />,
+    'google-play': <GooglePlayLogo size={64} />,
+  };
+
+  for (const [kind, el] of Object.entries(techComponents)) {
+    if (!el) continue;
+    cache.techSprites[kind as AmbientIconKind] = svgElementToImage(el);
+  }
+
+  cache.githubDark = svgElementToImage(<GitHubLogo size={64} />, '#cbd5e1');
+  cache.githubLight = svgElementToImage(<GitHubLogo size={64} />, '#334155');
+}
+
+function drawPhoneIcon(
+  ctx: CanvasRenderingContext2D,
+  s: number,
+  rgb: string,
+  deepFillAlpha: number
+) {
+  const w = s * 0.62;
+  const h = s * 1.06;
+  const r = Math.max(2.6, s * 0.15);
+
+  ctx.beginPath();
+  ctx.roundRect(-w / 2, -h / 2, w, h, r);
+  ctx.fill();
+  ctx.stroke();
+
+  // Dynamic Island pill
+  ctx.beginPath();
+  ctx.moveTo(-w * 0.18, -h / 2 + s * 0.13);
+  ctx.lineTo(w * 0.18, -h / 2 + s * 0.13);
+  ctx.stroke();
+
+  // App screen card + home indicator bar
+  ctx.save();
+  ctx.globalAlpha = 0.8;
+  ctx.fillStyle = `rgba(${rgb}, ${deepFillAlpha.toFixed(3)})`;
+  ctx.lineWidth = 1.05;
+  ctx.beginPath();
+  ctx.roundRect(-w * 0.3, -h * 0.2, w * 0.6, h * 0.38, 1.8);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(-w * 0.22, h / 2 - s * 0.12);
+  ctx.lineTo(w * 0.22, h / 2 - s * 0.12);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawVectorLeafFallback(ctx: CanvasRenderingContext2D, s: number) {
@@ -61,207 +180,92 @@ function drawVectorLeafFallback(ctx: CanvasRenderingContext2D, s: number) {
   ctx.stroke();
 }
 
+function drawFallbackTechGlyph(
+  ctx: CanvasRenderingContext2D,
+  s: number
+) {
+  const k = s / 22;
+  ctx.beginPath();
+  ctx.moveTo(-4.6 * k, -5 * k);
+  ctx.lineTo(-9.4 * k, 0);
+  ctx.lineTo(-4.6 * k, 5 * k);
+  ctx.moveTo(2.1 * k, -6.5 * k);
+  ctx.lineTo(-2.1 * k, 6.5 * k);
+  ctx.moveTo(4.6 * k, -5 * k);
+  ctx.lineTo(9.4 * k, 0);
+  ctx.lineTo(4.6 * k, 5 * k);
+  ctx.stroke();
+}
+
 function drawAmbientIcon(
   ctx: CanvasRenderingContext2D,
   p: SideGutterParticle,
   rgb: string,
   isDark: boolean,
-  stamps: BrandLeafStamps
+  sprites: AmbientSpriteCache
 ) {
-  const alpha = Math.min(0.78, p.opacity + p.highlightBoost * 0.24);
+  const alpha = Math.min(0.84, p.opacity + p.highlightBoost * 0.28);
   const fillAlpha = alpha * (isDark ? 0.2 : 0.14);
   const deepFillAlpha = alpha * (isDark ? 0.34 : 0.24);
   const s = p.size;
-  const hoverScale = 1 + p.highlightBoost * 0.14;
+  const breatheScale = 1 + Math.sin(p.phase * 0.9) * 0.055;
+  const totalScale = breatheScale + p.highlightBoost * 0.16;
 
   ctx.save();
   ctx.translate(p.x, p.y);
   ctx.rotate(p.rotation);
-  ctx.scale(hoverScale, hoverScale);
-  ctx.strokeStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
-  ctx.fillStyle = `rgba(${rgb}, ${fillAlpha.toFixed(3)})`;
-  ctx.lineWidth = p.side === 'center-bg' ? 1.15 : s >= 23 ? 1.55 : 1.35;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
+  ctx.scale(totalScale, totalScale);
 
   if (p.kind === 'brand-leaf') {
-    const stamp = isDark ? stamps.dark : stamps.light;
+    const stamp = isDark ? sprites.darkLeaf : sprites.lightLeaf;
     if (stamp && stamp.complete && stamp.naturalWidth > 0) {
-      ctx.globalAlpha = Math.min(0.86, alpha * (isDark ? 1.15 : 1.05));
+      ctx.globalAlpha = Math.min(0.88, alpha * (isDark ? 1.15 : 1.05));
       const drawSize = s * 1.16;
       ctx.drawImage(stamp, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
     } else {
+      ctx.strokeStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
+      ctx.fillStyle = `rgba(${rgb}, ${fillAlpha.toFixed(3)})`;
+      ctx.lineWidth = s >= 23 ? 1.55 : 1.35;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
       drawVectorLeafFallback(ctx, s);
     }
     ctx.restore();
     return;
   }
 
-  if (p.kind === 'flutter') {
-    // Two-tone Flutter wing chevron with deeper shaded underside facet
-    const k = s / 22;
-
-    // Upper light wing
-    ctx.beginPath();
-    ctx.moveTo(2.1 * k, -10 * k);
-    ctx.lineTo(-8.2 * k, 0.2 * k);
-    ctx.lineTo(-5.0 * k, 3.4 * k);
-    ctx.lineTo(8.2 * k, -10 * k);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Lower folded shadow triangle
-    ctx.save();
-    ctx.fillStyle = `rgba(${rgb}, ${deepFillAlpha.toFixed(3)})`;
-    ctx.beginPath();
-    ctx.moveTo(2.1 * k, -0.6 * k);
-    ctx.lineTo(-3.4 * k, 4.9 * k);
-    ctx.lineTo(2.1 * k, 10 * k);
-    ctx.lineTo(8.2 * k, 10 * k);
-    ctx.lineTo(2.9 * k, 4.7 * k);
-    ctx.lineTo(8.2 * k, -0.6 * k);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+  if (p.kind === 'phone') {
+    ctx.strokeStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
+    ctx.fillStyle = `rgba(${rgb}, ${fillAlpha.toFixed(3)})`;
+    ctx.lineWidth = s >= 23 ? 1.55 : 1.35;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    drawPhoneIcon(ctx, s, rgb, deepFillAlpha);
     ctx.restore();
-  } else if (p.kind === 'phone') {
-    // Sleek rounded smartphone frame + screen card + bottom home bar
-    const w = s * 0.62;
-    const h = s * 1.06;
-    const r = Math.max(2.6, s * 0.15);
-
-    ctx.beginPath();
-    ctx.roundRect(-w / 2, -h / 2, w, h, r);
-    ctx.fill();
-    ctx.stroke();
-
-    // Dynamic Island pill
-    ctx.beginPath();
-    ctx.moveTo(-w * 0.18, -h / 2 + s * 0.13);
-    ctx.lineTo(w * 0.18, -h / 2 + s * 0.13);
-    ctx.stroke();
-
-    // App screen card + bottom navigation bar inside screen
-    ctx.save();
-    ctx.globalAlpha = 0.78;
-    ctx.fillStyle = `rgba(${rgb}, ${deepFillAlpha.toFixed(3)})`;
-    ctx.lineWidth = 1.05;
-    ctx.beginPath();
-    ctx.roundRect(-w * 0.3, -h * 0.2, w * 0.6, h * 0.38, 1.8);
-    ctx.fill();
-    ctx.stroke();
-
-    // Home indicator bar
-    ctx.beginPath();
-    ctx.moveTo(-w * 0.22, h / 2 - s * 0.12);
-    ctx.lineTo(w * 0.22, h / 2 - s * 0.12);
-    ctx.stroke();
-    ctx.restore();
-  } else if (p.kind === 'dart') {
-    // Dual-facet geometric Dart kite prism
-    const k = s / 22;
-
-    // Upper left facet
-    ctx.beginPath();
-    ctx.moveTo(-2.5 * k, -8.8 * k);
-    ctx.lineTo(6.6 * k, -4.8 * k);
-    ctx.lineTo(4.2 * k, 4.4 * k);
-    ctx.lineTo(-8.2 * k, 2.2 * k);
-    ctx.lineTo(-8.2 * k, -3.2 * k);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Lower folded wing facet
-    ctx.save();
-    ctx.fillStyle = `rgba(${rgb}, ${deepFillAlpha.toFixed(3)})`;
-    ctx.beginPath();
-    ctx.moveTo(6.6 * k, -4.8 * k);
-    ctx.lineTo(8.8 * k, 3.2 * k);
-    ctx.lineTo(3.6 * k, 8.6 * k);
-    ctx.lineTo(-3.2 * k, 8.6 * k);
-    ctx.lineTo(-8.2 * k, 2.2 * k);
-    ctx.lineTo(4.2 * k, 4.4 * k);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-  } else if (p.kind === 'code-tag') {
-    // Crisp < /> developer chevron brackets
-    const k = s / 22;
-    ctx.beginPath();
-    ctx.moveTo(-4.6 * k, -5 * k);
-    ctx.lineTo(-9.4 * k, 0);
-    ctx.lineTo(-4.6 * k, 5 * k);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(2.1 * k, -6.5 * k);
-    ctx.lineTo(-2.1 * k, 6.5 * k);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(4.6 * k, -5 * k);
-    ctx.lineTo(9.4 * k, 0);
-    ctx.lineTo(4.6 * k, 5 * k);
-    ctx.stroke();
-  } else if (p.kind === 'play-prism') {
-    // Rounded Google Play store faceted prism (Revio live release homage)
-    const k = s / 22;
-    ctx.beginPath();
-    ctx.moveTo(-6.8 * k, -8.2 * k);
-    ctx.quadraticCurveTo(-7.2 * k, -8.8 * k, -6.0 * k, -8.2 * k);
-    ctx.lineTo(8.2 * k, -0.4 * k);
-    ctx.quadraticCurveTo(9.0 * k, 0, 8.2 * k, 0.4 * k);
-    ctx.lineTo(-6.0 * k, 8.2 * k);
-    ctx.quadraticCurveTo(-7.2 * k, 8.8 * k, -6.8 * k, 8.0 * k);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Faceted inner diagonal folds
-    ctx.save();
-    ctx.globalAlpha = 0.74;
-    ctx.lineWidth = 1.05;
-    ctx.beginPath();
-    ctx.moveTo(-6.6 * k, -8.1 * k);
-    ctx.lineTo(2.4 * k, 3.6 * k);
-    ctx.moveTo(-6.6 * k, 8.1 * k);
-    ctx.lineTo(2.4 * k, -3.6 * k);
-    ctx.stroke();
-    ctx.restore();
-  } else {
-    // Sleek stacked Clean Architecture / Flutter widget diamond layers
-    const k = s / 22;
-    ctx.save();
-    ctx.fillStyle = `rgba(${rgb}, ${deepFillAlpha.toFixed(3)})`;
-    ctx.beginPath();
-    ctx.moveTo(0, -8.8 * k);
-    ctx.lineTo(8 * k, -3.8 * k);
-    ctx.lineTo(0, 1.2 * k);
-    ctx.lineTo(-8 * k, -3.8 * k);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-
-    ctx.beginPath();
-    ctx.moveTo(-7.8 * k, 1.6 * k);
-    ctx.lineTo(0, 6.2 * k);
-    ctx.lineTo(7.8 * k, 1.6 * k);
-    ctx.stroke();
-
-    ctx.save();
-    ctx.globalAlpha = 0.65;
-    ctx.beginPath();
-    ctx.moveTo(-6.6 * k, 5.4 * k);
-    ctx.lineTo(0, 9.4 * k);
-    ctx.lineTo(6.6 * k, 5.4 * k);
-    ctx.stroke();
-    ctx.restore();
+    return;
   }
 
+  const techImg =
+    p.kind === 'github'
+      ? isDark
+        ? sprites.githubDark
+        : sprites.githubLight
+      : sprites.techSprites[p.kind];
+
+  if (techImg && techImg.complete && techImg.naturalWidth > 0) {
+    ctx.globalAlpha = Math.min(0.88, alpha * (isDark ? 1.08 : 0.96));
+    const drawSize = s * 1.06;
+    ctx.drawImage(techImg, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+    ctx.restore();
+    return;
+  }
+
+  ctx.strokeStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
+  ctx.fillStyle = `rgba(${rgb}, ${fillAlpha.toFixed(3)})`;
+  ctx.lineWidth = s >= 23 ? 1.55 : 1.35;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  drawFallbackTechGlyph(ctx, s);
   ctx.restore();
 }
 
@@ -315,8 +319,14 @@ export const GlobalAmbientDevIcons: React.FC = React.memo(() => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const stamps: BrandLeafStamps = { dark: null, light: null };
-    loadBrandLeafStamps(stamps);
+    const sprites: AmbientSpriteCache = {
+      darkLeaf: null,
+      lightLeaf: null,
+      githubDark: null,
+      githubLight: null,
+      techSprites: {},
+    };
+    loadAmbientSprites(sprites);
 
     let bounds: GutterBounds = measureContentGutterBounds();
     let zones: GutterZones = computeGutterZones(bounds);
@@ -402,8 +412,10 @@ export const GlobalAmbientDevIcons: React.FC = React.memo(() => {
     const renderFrame = (now: number) => {
       rafId = window.requestAnimationFrame(renderFrame);
       if (document.hidden) return;
-      if (now - lastFrameTs < 32) return;
+      const elapsed = lastFrameTs === 0 ? 16.6 : now - lastFrameTs;
+      if (elapsed < 15) return;
       lastFrameTs = now;
+      const dtScale = Math.min(2.0, Math.max(0.25, elapsed / 33.333));
 
       ctx.clearRect(0, 0, bounds.viewportWidth, bounds.viewportHeight);
       if (particles.length === 0) return;
@@ -417,10 +429,11 @@ export const GlobalAmbientDevIcons: React.FC = React.memo(() => {
           zones,
           scrollY,
           pointerX,
-          pointerY
+          pointerY,
+          dtScale
         );
         if (!visible) continue;
-        drawAmbientIcon(ctx, p, palette[p.colorIndex], isDark, stamps);
+        drawAmbientIcon(ctx, p, palette[p.colorIndex], isDark, sprites);
       }
     };
 
