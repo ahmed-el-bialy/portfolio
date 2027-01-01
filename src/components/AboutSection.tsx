@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { GraduationCap, Globe, ArrowRight, Compass, HeartHandshake, Lightbulb, Hammer } from 'lucide-react';
+import { GraduationCap, Globe, ArrowRight, Compass, HeartHandshake, Lightbulb, MousePointerClick } from 'lucide-react';
 import { AHMED_CONFIG } from '../data/config';
 import { LANGUAGES_DATA, EDUCATION_DATA, AHMED_PROFILE } from '../data/portfolioData';
 import { BrandLogoMark } from './BrandLogoMark';
@@ -12,6 +12,8 @@ import { PortraitDissolveEffect } from './PortraitDissolveEffect';
 import { CinemaCelebrationCurtain, fireFourthWallConfetti } from './CinemaCelebrationCurtain';
 import {
   AUTO_REVERT_PORTRAIT_MS,
+  PORTRAIT_CELEBRATION_TAPS,
+  getPortraitShatterStage,
   resolvePortraitSnapToggle,
 } from '../utils/fourthWallEffects';
 
@@ -28,6 +30,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
   const prefersReducedMotion = useReducedMotion();
   const aboutFieldRef = useRef<HTMLElement>(null);
   const [isPortraitRevealed, setIsPortraitRevealed] = useState(false);
+  const [shatterTapCount, setShatterTapCount] = useState(0);
   const shatterTapCountRef = useRef(0);
   const isPortraitRevealedRef = useRef(false);
   const [dissolvingFrom, setDissolvingFrom] = useState<'artwork' | 'photo' | null>(null);
@@ -81,7 +84,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
     }
     dissolveTimerRef.current = window.setTimeout(() => {
       setDissolvingFrom(null);
-    }, 1150);
+    }, 1350);
   };
 
   // Auto-revert revealed headshot back to default artwork after idle period
@@ -114,6 +117,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
     const fromFace: 'artwork' | 'photo' = currentlyRevealed ? 'photo' : 'artwork';
     const nextTapCount = shatterTapCountRef.current + 1;
     shatterTapCountRef.current = nextTapCount;
+    setShatterTapCount(nextTapCount);
 
     const result = resolvePortraitSnapToggle(currentlyRevealed, true, nextTapCount);
 
@@ -135,7 +139,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
     }
 
     if (result.triggerCinema) {
-      const revealDelayMs = prefersReducedMotion ? 0 : 420;
+      const revealDelayMs = prefersReducedMotion ? 0 : 600;
       cinemaOpenDelayRef.current = window.setTimeout(async () => {
         cinemaOpenDelayRef.current = null;
         setEggTriggered(true);
@@ -152,6 +156,8 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
       setEggTriggered(false);
     }
   }, [prefersReducedMotion]);
+
+  const shatterProgress = getPortraitShatterStage(shatterTapCount);
 
   const humanPillars = useMemo(
     () =>
@@ -280,11 +286,22 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                     </React.Fragment>
                   ))}
                 </AnimatePresence>
+                {/* Subtle 2nd-Tap Pre-Breakthrough Shimmer Ring before 3rd Shatter */}
+                {shatterProgress.isPreBreakthroughShimmer && (
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute -inset-1.5 rounded-full ring-2 ring-[#38bdf8]/75 shadow-[0_0_24px_rgba(56,189,248,0.45)] ${
+                      prefersReducedMotion ? '' : 'animate-pulse'
+                    }`}
+                  />
+                )}
+
                 <button
                   type="button"
                   onClick={handleAboutPortraitToggle}
                   aria-pressed={isPortraitRevealed}
                   data-testid="about-portrait-trigger"
+                  data-shatter-stage={shatterProgress.stage}
                   className="relative group w-[88px] h-[88px] sm:w-[104px] sm:h-[104px] rounded-full shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff] active:scale-95 transition-transform duration-150"
                   aria-label={
                     lang === 'ar'
@@ -314,7 +331,9 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                     {/* Base Active Portrait Face */}
                     <span
                       className={`absolute inset-0 rounded-full p-[2px] bg-gradient-to-b shadow-lg transition-colors duration-300 ${
-                        isPortraitRevealed
+                        shatterProgress.isPreBreakthroughShimmer
+                          ? 'from-[#38bdf8] via-emerald-400/75 to-[#0284ff]/35 shadow-[#38bdf8]/40'
+                          : isPortraitRevealed
                           ? 'from-emerald-400/80 via-[#0284ff]/45 to-transparent shadow-[#0284ff]/25'
                           : 'from-[#38bdf8]/75 via-[#0284ff]/35 to-transparent shadow-[#0284ff]/20'
                       }`}
@@ -353,7 +372,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                       </span>
                     </span>
 
-                    {/* Avengers Thanos-Snap Disintegration Overlay */}
+                    {/* Shattered Glass Fracture & Falling Shards Overlay */}
                     {dissolvingFrom && (
                       <PortraitDissolveEffect
                         outgoingImageSrc={
@@ -372,19 +391,58 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
               <button
                 type="button"
                 onClick={handleAboutPortraitToggle}
-                className="inline-flex items-center gap-1.5 text-[10.5px] font-medium text-slate-600 dark:text-slate-300 hover:text-[#0369a1] dark:hover:text-[#38bdf8] transition-colors cursor-pointer"
+                data-testid="about-portrait-caption"
+                className="mt-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#0284ff]/35 bg-[#0284ff]/10 hover:bg-[#0284ff]/18 hover:border-[#0284ff]/60 text-[11px] font-semibold text-[#0369a1] dark:text-[#7dd3fc] shadow-[0_0_14px_rgba(2,132,255,0.12)] transition-all duration-150 cursor-pointer"
               >
-                <Hammer size={11} className="shrink-0 opacity-85" />
+                <MousePointerClick size={11.5} className="shrink-0" />
                 <span>
                   {isPortraitRevealed
                     ? lang === 'ar'
                       ? 'عرض الرسمة'
                       : 'Show artwork'
                     : lang === 'ar'
-                    ? 'عرض الصورة'
+                    ? 'إظهار الصورة'
                     : 'Reveal photo'}
                 </span>
               </button>
+
+              {/* Subtle 3-Shard Progress Indicator with 2nd-Tap Shimmer Glint */}
+              {shatterProgress.stage > 0 && (
+                <div
+                  data-testid="about-shatter-glint"
+                  aria-label={
+                    lang === 'ar'
+                      ? `${shatterProgress.stage} من ${PORTRAIT_CELEBRATION_TAPS} — متبقي ${shatterProgress.tapsRemaining}`
+                      : `${shatterProgress.stage} of ${PORTRAIT_CELEBRATION_TAPS} shatters`
+                  }
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border transition-all duration-300 ${
+                    shatterProgress.isPreBreakthroughShimmer
+                      ? 'border-[#38bdf8]/55 bg-[#0284ff]/12 shadow-[0_0_12px_rgba(56,189,248,0.35)]'
+                      : 'border-slate-200/80 dark:border-white/10 bg-white/50 dark:bg-white/[0.03]'
+                  }`}
+                >
+                  {Array.from({ length: PORTRAIT_CELEBRATION_TAPS }, (_, idx) => {
+                    const isFilled = idx < shatterProgress.stage;
+                    const isNextGlint =
+                      shatterProgress.isPreBreakthroughShimmer &&
+                      idx === PORTRAIT_CELEBRATION_TAPS - 1;
+                    return (
+                      <span
+                        key={idx}
+                        className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${
+                          isFilled
+                            ? 'bg-[#38bdf8] shadow-[0_0_6px_rgba(56,189,248,0.85)] scale-105'
+                            : isNextGlint
+                            ? `bg-emerald-400/85 ring-2 ring-[#38bdf8]/45 ${
+                                prefersReducedMotion ? '' : 'animate-ping'
+                              }`
+                            : 'bg-slate-300 dark:bg-slate-700'
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <div className="min-w-0 flex-1 space-y-0.5 sm:space-y-1">

@@ -906,39 +906,43 @@ html.light .skeleton-shimmer {
 @keyframes glassCrackFlash {
   0% {
     opacity: 0;
-    transform: scale3d(0.86, 0.86, 1);
+    transform: scale3d(0.84, 0.84, 1);
   }
-  20% {
+  18% {
     opacity: 1;
-    transform: scale3d(1.01, 1.01, 1);
+    transform: scale3d(1, 1, 1);
+  }
+  58% {
+    opacity: 0.92;
+    transform: scale3d(1.015, 1.015, 1);
   }
   100% {
     opacity: 0;
-    transform: scale3d(1.04, 1.04, 1);
+    transform: scale3d(1.05, 1.05, 1);
   }
 }
 
 .glass-crack-flash {
-  animation: glassCrackFlash 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: glassCrackFlash 0.44s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   will-change: transform, opacity;
 }
 
 @keyframes glassShardFall {
   0% {
-    opacity: 0.98;
+    opacity: 0.99;
     transform: translate3d(0, 0, 0) rotate(0deg) scale3d(1, 1, 1);
   }
-  14% {
-    opacity: 0.98;
-    transform: translate3d(calc(var(--dx, 0px) * 0.28), calc(var(--dy, 120px) * 0.06), 0) rotate(calc(var(--rot, 14deg) * 0.22)) scale3d(1.012, 1.012, 1);
+  12% {
+    opacity: 0.99;
+    transform: translate3d(calc(var(--dx, 0px) * 0.12), -1px, 0) rotate(calc(var(--rot, 14deg) * 0.08)) scale3d(0.975, 0.975, 1);
   }
   65% {
-    opacity: 0.82;
-    transform: translate3d(calc(var(--dx, 0px) * 0.72), calc(var(--dy, 120px) * 0.56), 0) rotate(calc(var(--rot, 14deg) * 0.72)) scale3d(0.97, 0.97, 1);
+    opacity: 0.84;
+    transform: translate3d(calc(var(--dx, 0px) * 0.72), calc(var(--dy, 120px) * 0.56), 0) rotate(calc(var(--rot, 14deg) * 0.72)) scale3d(0.93, 0.93, 1);
   }
   100% {
     opacity: 0;
-    transform: translate3d(var(--dx, 0px), var(--dy, 120px), 0) rotate(var(--rot, 14deg)) scale3d(0.9, 0.9, 1);
+    transform: translate3d(var(--dx, 0px), var(--dy, 120px), 0) rotate(var(--rot, 14deg)) scale3d(0.82, 0.82, 1);
   }
 }
 

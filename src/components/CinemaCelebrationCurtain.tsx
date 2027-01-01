@@ -87,6 +87,26 @@ export const CinemaCelebrationCurtain: React.FC<CinemaCelebrationCurtainProps> =
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
+  // Lock background page scroll while celebration curtain is visible
+  useEffect(() => {
+    if (!isOpen || typeof document === 'undefined') return;
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtmlOverflow = html.style.overflow;
+    const prevBodyOverflow = body.style.overflow;
+    const prevBodyTouchAction = body.style.touchAction;
+
+    html.style.overflow = 'hidden';
+    body.style.overflow = 'hidden';
+    body.style.touchAction = 'none';
+
+    return () => {
+      html.style.overflow = prevHtmlOverflow;
+      body.style.overflow = prevBodyOverflow;
+      body.style.touchAction = prevBodyTouchAction;
+    };
+  }, [isOpen]);
+
   if (typeof document === 'undefined') return null;
 
   return createPortal(
@@ -99,7 +119,7 @@ export const CinemaCelebrationCurtain: React.FC<CinemaCelebrationCurtainProps> =
           exit={{ opacity: 0 }}
           transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
           onClick={onClose}
-          className={`fixed inset-0 z-[10050] flex flex-col justify-between ${
+          className={`fixed inset-0 z-[10050] flex flex-col justify-between overscroll-none ${
             isDark
               ? 'bg-[#04060b]/97 text-white'
               : 'bg-slate-50/97 text-slate-900'

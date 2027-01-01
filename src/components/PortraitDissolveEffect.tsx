@@ -62,7 +62,7 @@ export const PortraitDissolveEffect: React.FC<PortraitDissolveEffectProps> = Rea
         {/* Crisp Initial Glass Impact Fracture Web */}
         <svg
           viewBox="0 0 100 100"
-          className="glass-crack-flash absolute inset-0 w-full h-full rounded-full overflow-hidden pointer-events-none"
+          className="glass-crack-flash relative z-10 w-full h-full rounded-full overflow-hidden pointer-events-none block"
         >
           {GLASS_CRACK_SEGMENTS.map((seg, i) => (
             <line
@@ -71,16 +71,16 @@ export const PortraitDissolveEffect: React.FC<PortraitDissolveEffectProps> = Rea
               y1={seg.y1}
               x2={seg.x2}
               y2={seg.y2}
-              stroke="rgba(224, 242, 254, 0.9)"
-              strokeWidth={i < 6 ? 1.15 : 0.7}
+              stroke="rgba(224, 242, 254, 0.94)"
+              strokeWidth={i % 6 < 3 ? 1.15 : 0.75}
               strokeLinecap="round"
             />
           ))}
           <circle
             cx={52}
-            cy={46}
+            cy={45}
             r={3.2}
-            fill="rgba(255, 255, 255, 0.88)"
+            fill="rgba(255, 255, 255, 0.92)"
           />
         </svg>
 

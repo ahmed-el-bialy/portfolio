@@ -14,7 +14,7 @@ import {
   Smartphone,
   RotateCcw,
   GraduationCap,
-  Hammer,
+  MousePointerClick,
 } from 'lucide-react';
 import { DeveloperProfile, FEATURED_PROJECTS, Project } from '../data/portfolioData';
 import { AHMED_CONFIG } from '../data/config';
@@ -27,8 +27,10 @@ import { ImageWithSkeleton } from './ImageWithSkeleton';
 import { usePlayStoreAppStats } from '../services/playStoreService';
 import { normalizePlayStoreDownloads } from '../utils/playStoreHelpers';
 import { PortraitDissolveEffect } from './PortraitDissolveEffect';
+import { HeroMobileParticles } from './HeroMobileParticles';
 import {
   AUTO_REVERT_PORTRAIT_MS,
+  HERO_INTRO_PHOTO_HOLD_MS,
   resolvePortraitSnapToggle,
 } from '../utils/fourthWallEffects';
 
@@ -188,12 +190,16 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   const [rotatingWordIndex, setRotatingWordIndex] = useState(0);
   const [workModeIndex, setWorkModeIndex] = useState(0);
   const [avatarFailedRemote, setAvatarFailedRemote] = useState(false);
-  const [isPortraitRevealed, setIsPortraitRevealed] = useState(false);
+  const [introHoldActive, setIntroHoldActive] = useState(() => !prefersReducedMotion);
+  const introHoldActiveRef = useRef(!prefersReducedMotion);
+  const [isPortraitRevealed, setIsPortraitRevealed] = useState(() => !prefersReducedMotion);
+  const isPortraitRevealedRef = useRef(!prefersReducedMotion);
   const [dissolvingFrom, setDissolvingFrom] = useState<'artwork' | 'photo' | null>(null);
   const [dissolveBurstKey, setDissolveBurstKey] = useState(0);
   const [beatPulses, setBeatPulses] = useState<number[]>([]);
   const pulseTimerMapRef = useRef<number[]>([]);
   const dissolveTimerRef = useRef<number | null>(null);
+  const introTimerRef = useRef<number | null>(null);
   const heroFieldRef = useRef<HTMLElement>(null);
   const { data: playStats, isError: isPlayStatsError } = usePlayStoreAppStats('com.ahmed.revio');
 
@@ -208,10 +214,13 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       if (dissolveTimerRef.current) {
         window.clearTimeout(dissolveTimerRef.current);
       }
+      if (introTimerRef.current) {
+        window.clearTimeout(introTimerRef.current);
+      }
     };
   }, []);
 
-  const triggerSnapDissolve = (fromFace: 'artwork' | 'photo') => {
+  const triggerSnapDissolve = useCallback((fromFace: 'artwork' | 'photo') => {
     if (prefersReducedMotion) return;
     setDissolvingFrom(fromFace);
     setDissolveBurstKey((k) => k + 1);
@@ -220,20 +229,60 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
     }
     dissolveTimerRef.current = window.setTimeout(() => {
       setDissolvingFrom(null);
-    }, 1150);
-  };
+    }, 1350);
+  }, [prefersReducedMotion]);
 
-  // Auto-revert revealed headshot back to default artwork after idle period
+  // First-visit intro: start on professional headshot, then shatter once into default YouTube artwork
   useEffect(() => {
-    if (!isPortraitRevealed) return;
+    if (!entryReady || !introHoldActiveRef.current) return;
+    if (prefersReducedMotion) {
+      introHoldActiveRef.current = false;
+      setIntroHoldActive(false);
+      isPortraitRevealedRef.current = false;
+      setIsPortraitRevealed(false);
+      return;
+    }
+
+    introTimerRef.current = window.setTimeout(() => {
+      introTimerRef.current = null;
+      if (!introHoldActiveRef.current) return;
+      introHoldActiveRef.current = false;
+      setIntroHoldActive(false);
+      isPortraitRevealedRef.current = false;
+      setIsPortraitRevealed(false);
+      triggerSnapDissolve('photo');
+    }, HERO_INTRO_PHOTO_HOLD_MS);
+
+    return () => {
+      if (introTimerRef.current) {
+        window.clearTimeout(introTimerRef.current);
+        introTimerRef.current = null;
+      }
+    };
+  }, [entryReady, prefersReducedMotion, triggerSnapDissolve]);
+
+  // Auto-revert revealed headshot back to default artwork after idle period (post-intro clicks only)
+  useEffect(() => {
+    isPortraitRevealedRef.current = isPortraitRevealed;
+    if (!isPortraitRevealed || introHoldActive) return;
     const revertTimer = window.setTimeout(() => {
+      isPortraitRevealedRef.current = false;
       setIsPortraitRevealed(false);
       triggerSnapDissolve('photo');
     }, AUTO_REVERT_PORTRAIT_MS);
     return () => window.clearTimeout(revertTimer);
-  }, [isPortraitRevealed, dissolveBurstKey]);
+  }, [isPortraitRevealed, introHoldActive, dissolveBurstKey, triggerSnapDissolve]);
 
   const handlePortraitFlip = useCallback(() => {
+    if (introTimerRef.current) {
+      window.clearTimeout(introTimerRef.current);
+      introTimerRef.current = null;
+    }
+    if (introHoldActiveRef.current) {
+      introHoldActiveRef.current = false;
+      setIntroHoldActive(false);
+    }
+
     if (!prefersReducedMotion) {
       const pulseId = Date.now() + Math.random();
       setBeatPulses((prev) => [...prev.slice(-3), pulseId]);
@@ -243,13 +292,15 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       pulseTimerMapRef.current.push(tid);
     }
 
-    const fromFace: 'artwork' | 'photo' = isPortraitRevealed ? 'photo' : 'artwork';
-    const result = resolvePortraitSnapToggle(isPortraitRevealed, false, 1);
+    const currentlyRevealed = isPortraitRevealedRef.current;
+    const fromFace: 'artwork' | 'photo' = currentlyRevealed ? 'photo' : 'artwork';
+    const result = resolvePortraitSnapToggle(currentlyRevealed, false, 1);
+    isPortraitRevealedRef.current = result.nextRevealed;
     setIsPortraitRevealed(result.nextRevealed);
     if (result.shouldDissolve) {
       triggerSnapDissolve(fromFace);
     }
-  }, [isPortraitRevealed, prefersReducedMotion]);
+  }, [prefersReducedMotion, triggerSnapDissolve]);
 
   // Prioritize verified GitHub/original suit headshot on reveal, keeping crisp artwork on the front
   const portraitSrc = !avatarFailedRemote
@@ -505,6 +556,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       id="overview"
       className="relative px-3.5 sm:px-6 lg:px-8 pt-[76px] pb-10 sm:pt-24 sm:pb-14 lg:pb-16 overflow-x-clip w-full"
     >
+      {/* Subtle Mobile App Developer Interactive Particle Canvas */}
+      <HeroMobileParticles containerRef={heroFieldRef} />
+
       {/* Ambient Radial Atmospheric Backdrop */}
       <div
         aria-hidden="true"
@@ -521,7 +575,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           variants={containerVariants}
           initial={prefersReducedMotion ? false : 'hidden'}
           animate={entryReady ? 'visible' : 'hidden'}
-          className="card-shimmer relative overflow-hidden rounded-3xl border border-slate-200/90 dark:border-white/[0.1] bg-white/95 dark:bg-[#0f1117]/94 p-5 sm:p-7 lg:p-10 shadow-xl shadow-slate-900/[0.04] dark:shadow-black/35 flex flex-col gap-5 sm:gap-7"
+          className="card-shimmer relative overflow-hidden rounded-3xl border border-slate-200/90 dark:border-white/[0.1] bg-white/82 dark:bg-[#0f1117]/72 p-5 sm:p-7 lg:p-10 shadow-xl shadow-slate-900/[0.04] dark:shadow-black/35 flex flex-col gap-5 sm:gap-7"
         >
           {/* Top Unified Availability Capsule + Location Strip */}
           <motion.div
@@ -612,6 +666,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 onClick={handlePortraitFlip}
                 aria-pressed={isPortraitRevealed}
                 data-testid="hero-portrait-trigger"
+                data-intro-phase={introHoldActive ? 'photo-hold' : 'default-artwork'}
                 whileTap={prefersReducedMotion ? undefined : { scale: 0.965 }}
                 transition={{ type: 'spring', stiffness: 420, damping: 24 }}
                 aria-label={
@@ -725,16 +780,17 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               <button
                 type="button"
                 onClick={handlePortraitFlip}
-                className="pt-1 inline-flex items-center justify-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-[#0369a1] dark:hover:text-[#38bdf8] transition-colors cursor-pointer md:self-center"
+                data-testid="hero-portrait-caption"
+                className="mt-1 md:self-center inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#0284ff]/35 bg-[#0284ff]/10 hover:bg-[#0284ff]/18 hover:border-[#0284ff]/60 text-xs font-semibold text-[#0369a1] dark:text-[#7dd3fc] shadow-[0_0_20px_rgba(2,132,255,0.14)] transition-all duration-150 cursor-pointer"
               >
-                <Hammer size={13} className="shrink-0 opacity-85" />
+                <MousePointerClick size={13.5} className="shrink-0" />
                 <span>
                   {isPortraitRevealed
                     ? lang === 'ar'
-                      ? 'اضغط للعودة للرسمة'
+                      ? 'اضغط لعرض الرسمة'
                       : 'Click to show artwork'
                     : lang === 'ar'
-                    ? 'اضغط لعرض الصورة الشخصية'
+                    ? 'اضغط لعرض الصورة الحقيقية'
                     : 'Click to reveal photo'}
                 </span>
               </button>
